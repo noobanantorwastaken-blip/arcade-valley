@@ -5,7 +5,7 @@ const $$ = (selector,root=document) => [...root.querySelectorAll(selector)];
 const STORAGE_KEY="arcade_valley_player_v1";
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
 const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
-const defaults=()=>({profile:{name:"Player",avatar:"🎮"},xp:0,gamesPlayed:0,bests:{},scores:[],unlocked:[],streak:0,lastPlayed:"",daily:{date:today(),games:0,xp:0,reaction:false,claimed:[]} ,sound:true});
+const defaults=()=>({profile:{name:"Player",avatar:"🎮"},theme:"valley",xp:0,gamesPlayed:0,bests:{},scores:[],unlocked:[],streak:0,lastPlayed:"",daily:{date:today(),games:0,xp:0,reaction:false,claimed:[]} ,sound:true});
 function loadState(){try{const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||"null");return {...defaults(),...(saved||{}),profile:{...defaults().profile,...(saved?.profile||{})},daily:{...defaults().daily,...(saved?.daily||{})},bests:saved?.bests||{},scores:saved?.scores||[],unlocked:saved?.unlocked||[]}}catch{return defaults()}}
 let state=loadState();
 function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch{toast("Your browser could not save progress. Check storage settings.")}}
@@ -16,6 +16,13 @@ const games=[
  {id:"reaction",name:"Reaction Rush",tag:"QUICK PLAY",type:"quick",desc:"Wait for green. Then tap faster than your friends.",art:"⚡",artClass:"art-reaction",reward:"+20 XP",category:"SPEED TEST"},
  {id:"tap",name:"Tap Sprint",tag:"QUICK PLAY",type:"quick",desc:"Ten seconds. One button. How fast can you go?",art:"👆",artClass:"art-tap",reward:"+20 XP",category:"SPEED TEST"},
  {id:"snake",name:"Neon Snake",tag:"SKILL",type:"skill",desc:"Grab the glowing fruit. Don't run into yourself.",art:"🐍",artClass:"art-snake",reward:"+25 XP",category:"ARCADE CLASSIC"}
+];
+const themes=[
+ {id:"valley",name:"Valley Nights",subtitle:"The original arcade glow",minLevel:1,swatches:["#a78bfa","#ffad72","#171725"]},
+ {id:"lavender",name:"Lavender Haze",subtitle:"Soft purple dreamscape",minLevel:2,swatches:["#d7a8ff","#9c85f4","#211a35"]},
+ {id:"sunset",name:"Pixel Sunset",subtitle:"Warm arcade afterglow",minLevel:3,swatches:["#ff9b75","#f26c9b","#271b31"]},
+ {id:"neon",name:"Neon Circuit",subtitle:"Electric green and cyan",minLevel:5,swatches:["#b8f36a","#5ee5df","#142326"]},
+ {id:"deepsea",name:"Deep Sea",subtitle:"Cool blues from the deep",minLevel:7,swatches:["#7bd8ee","#7a9bff","#121f35"]}
 ];
 const quests=[
  {id:"play2",icon:"🎮",title:"Warm up",description:"Finish 2 games today.",goal:2,reward:30,progress:()=>state.daily.games},
@@ -69,9 +76,13 @@ function renderRecords(){
  if(rows){const scores=state.scores.slice().sort((a,b)=>b.score-a.score).slice(0,15);rows.innerHTML=scores.length?scores.map((s,i)=>{const g=gameById(s.id);return `<div class="leaderboard-row"><span class="rank-number">#${String(i+1).padStart(2,"0")}</span><span class="leader-game"><span>${g?.art||"🎮"}</span>${g?.name||s.id}</span><span class="leader-player"><i>${safeText(s.avatar)}</i>${safeText(s.name)}</span><b class="score-value">${scoreLabel(s.id,s.score)}</b></div>`}).join(""):'<div class="empty-state">Play a game and your best runs will appear here.</div>'}
 }
 function renderAchievements(){const grid=$("#achievementGrid");if(!grid)return;grid.innerHTML=achievements.map(a=>{const yes=state.unlocked.includes(a.id);return `<article class="achievement-card ${yes?"unlocked":""}"><div class="achievement-emblem">${a.icon}</div><h3>${a.name}</h3><p>${a.desc}</p><span class="achievement-state">${yes?"UNLOCKED":"LOCKED"}</span></article>`}).join("");$("#achievementCount").textContent=state.unlocked.length}
-function renderProfile(){const level=levelInfo();$("#topAvatar").textContent=state.profile.avatar;$("#sideAvatar").textContent=state.profile.avatar;$("#topName").textContent=state.profile.name;$("#sideName").textContent=state.profile.name;$("#sideLevel").textContent="Level "+level.level+" player";$("#sideXp").textContent=level.into+" / 250";$("#sideXpBar").style.width=level.percent+"%";$("#heroLevel").textContent=String(level.level).padStart(2,"0");$("#homeLevel").textContent="Level "+level.level;$("#homeXp").textContent=state.xp+" XP";$("#homeGames").textContent=state.gamesPlayed;$("#homeStreak").textContent=state.streak+" "+(state.streak===1?"day":"days")}
+function renderProfile(){const level=levelInfo();document.documentElement.dataset.theme=themes.some(t=>t.id===state.theme&&level.level>=t.minLevel)?state.theme:"valley";$("#topAvatar").textContent=state.profile.avatar;$("#sideAvatar").textContent=state.profile.avatar;$("#topName").textContent=state.profile.name;$("#sideName").textContent=state.profile.name;$("#sideLevel").textContent="Level "+level.level+" player";$("#sideXp").textContent=level.into+" / 250";$("#sideXpBar").style.width=level.percent+"%";$("#heroLevel").textContent=String(level.level).padStart(2,"0");$("#homeLevel").textContent="Level "+level.level;$("#homeXp").textContent=state.xp+" XP";$("#homeGames").textContent=state.gamesPlayed;$("#homeStreak").textContent=state.streak+" "+(state.streak===1?"day":"days")}
 function renderGames(){const home=$("#homeGameGrid"),all=$("#allGameGrid");if(home)home.innerHTML=games.map(gameCard).join("");if(all){const q=($("#gameSearch")?.value||"").toLowerCase();const filtered=games.filter(g=>(activeFilter==="all"||g.type===activeFilter)&&(!q||(g.name+" "+g.desc+" "+g.tag).toLowerCase().includes(q)));all.innerHTML=filtered.length?filtered.map(gameCard).join(""):'<div class="empty-state">No games found. Try a different search.</div>'}}
-function renderAll(){renderProfile();renderGames();renderQuests();renderRecords();renderAchievements()}
+function renderThemes(){
+ const grid=$("#themeChoices");if(!grid)return;const level=levelInfo().level;
+ grid.innerHTML=themes.map(t=>{const unlocked=level>=t.minLevel,active=state.theme===t.id;return `<button class="theme-choice ${active?"active":""} ${unlocked?"":"locked"}" data-theme-choice="${t.id}" ${unlocked?"":"disabled"}><span class="theme-preview" style="--sw1:${t.swatches[0]};--sw2:${t.swatches[1]};--sw3:${t.swatches[2]}"><i></i><i></i><i></i></span><span class="theme-choice-copy"><strong>${t.name}</strong><small>${t.subtitle}</small></span><span class="theme-status">${active?"ACTIVE":unlocked?"UNLOCKED":"LEVEL "+t.minLevel+" 🔒"}</span></button>`}).join("");
+}
+function renderAll(){renderProfile();renderGames();renderQuests();renderRecords();renderAchievements();renderThemes()}
 function safeText(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function showPage(page){if(!$("#page-"+page))return;activePage=page;$$(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));$$(".nav-link").forEach(b=>b.classList.toggle("active",b.dataset.page===page));window.scrollTo({top:0,behavior:"smooth"});if(page==="leaderboard")renderRecords();if(page==="challenges")renderQuests()}
 function cleanupGame(){if(gameCleanup){gameCleanup();gameCleanup=null}activeGame=null}
@@ -129,7 +140,11 @@ function initEvents(){
  document.addEventListener("click",e=>{const card=e.target.closest("[data-play]");if(card)openGame(card.dataset.play)});
  $("#closeGame").addEventListener("click",closeGame);$("#gameModal").addEventListener("click",e=>{if(e.target.id==="gameModal")closeGame()});
  $("#restartGame").addEventListener("click",()=>{if(activeGame)startGame(activeGame)});
- $("#openProfile").addEventListener("click",profileOpen);$("#sideProfile").addEventListener("click",profileOpen);
+ $("#openProfile").addEventListener("click",profileOpen);
+ $("#openThemes").addEventListener("click",()=>{$("#themesModal").hidden=false;renderThemes()});
+ $("#closeThemes").addEventListener("click",()=>$("#themesModal").hidden=true);
+ $("#themesModal").addEventListener("click",e=>{if(e.target.id==="themesModal")$("#themesModal").hidden=true});
+ $("#themeChoices").addEventListener("click",e=>{const b=e.target.closest("[data-theme-choice]");if(!b)return;const theme=themes.find(t=>t.id===b.dataset.themeChoice);if(!theme||levelInfo().level<theme.minLevel)return;state.theme=theme.id;save();renderProfile();renderThemes();playBeep(700);toast(theme.name+" theme applied")});$("#sideProfile").addEventListener("click",profileOpen);
  $$("[data-close-profile]").forEach(b=>b.addEventListener("click",()=>$("#profileModal").hidden=true));
  $("#profileModal").addEventListener("click",e=>{if(e.target.id==="profileModal")$("#profileModal").hidden=true});
  $$("[data-avatar]").forEach(b=>b.addEventListener("click",()=>{selectedAvatar=b.dataset.avatar;renderAvatarPick()}));
@@ -137,7 +152,7 @@ function initEvents(){
  $("#gameSearch").addEventListener("input",renderGames);
  $$(".filter-chip").forEach(b=>b.addEventListener("click",()=>{activeFilter=b.dataset.filter;$$(".filter-chip").forEach(x=>x.classList.toggle("active",x===b));renderGames()}));
  $("#soundToggle").addEventListener("click",()=>{state.sound=!state.sound;$("#soundToggle").classList.toggle("muted",!state.sound);$("#soundToggle").setAttribute("aria-label",state.sound?"Mute sound":"Enable sound");save();if(state.sound)playBeep(740);toast(state.sound?"Sound on":"Sound off")});
- document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("#gameModal").hidden)closeGame();if(!$("#profileModal").hidden)$("#profileModal").hidden=true}});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("#gameModal").hidden)closeGame();if(!$("#profileModal").hidden)$("#profileModal").hidden=true;if(!$("#themesModal").hidden)$("#themesModal").hidden=true}});
 }
 function init(){initEvents();renderAll();$("#soundToggle").classList.toggle("muted",!state.sound);$("#dailyDate").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});if(!localStorage.getItem(STORAGE_KEY)){save()} }
 init();
