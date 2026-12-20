@@ -18,7 +18,7 @@
     </a>
     <div class="topbar-center"><span class="live-dot"></span> THE ARCADE IS OPEN</div>
     <div class="topbar-actions">
-      <button class="icon-button" id="soundToggle" aria-label="Toggle sound" title="Toggle sound"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Zm4 4a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg></button>
+      <button class="icon-button theme-open-button" id="openThemes" aria-label="Choose theme" title="Unlockable themes">◐</button><button class="icon-button" id="soundToggle" aria-label="Toggle sound" title="Toggle sound"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Zm4 4a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg></button>
       <button class="profile-chip" id="openProfile"><span class="avatar" id="topAvatar">🎮</span><span id="topName">Player</span><span class="chevron">⌄</span></button>
     </div>
   </header>
@@ -136,6 +136,7 @@
       </div>
     </section>
   </div>
+  <div class="modal-backdrop" id="themesModal" hidden><section class="themes-modal" role="dialog" aria-modal="true" aria-labelledby="themesTitle"><div class="themes-modal-head"><div><div class="eyebrow">MAKE THE ARCADE YOURS</div><h2 id="themesTitle">Unlockable themes</h2><p>Play games, level up, and unlock new colour worlds.</p></div><button class="close-button" id="closeThemes" aria-label="Close themes">×</button></div><div class="theme-choice-grid" id="themeChoices"></div></section></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="/app.js" defer></script>
 </body>
