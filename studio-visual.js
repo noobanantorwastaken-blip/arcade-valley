@@ -5,9 +5,9 @@ const $ = (selector, root=document) => root.querySelector(selector);
 const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
 const STORE_KEY = "av_visual_builder_v1";
 
-let THREE=null, DataModel=null, Instance=null, SnapshotHistory=null;
+let THREE=null, TransformControls=null, DataModel=null, Instance=null, SnapshotHistory=null;
 let serializePlace=null, parsePlace=null, downloadPlace=null;
-let PhysicsBridge=null, fileToBase64=null, parseGLB=null;
+let PhysicsBridge=null, fileToBase64=null, parseGLB=null, transformGizmo=null;
 let model=null, history=null, physics=null, renderer=null, scene=null, camera=null, raycaster=null;
 let projectId="", readOnly=false, engineReady=false, lastProjectDetail=null;
 let visualMode="scene", transformMode="move", selectedId=null, selectedUIId=null;
@@ -240,11 +240,18 @@ function updateSelection(){
     outline=null;
   }
   const object=currentObject();
-  if(object?._group){
+  if(object?._group&&visualMode==="scene"){
     outline=new THREE.BoxHelper(object._group,0xb9a1ff);
     scene.add(outline);
+    if(transformGizmo){
+      transformGizmo.attach(object._group);
+      transformGizmo.enabled=!readOnly&&!playing;
+      transformGizmo.setMode(transformMode==="rotate"?"rotate":transformMode==="scale"?"scale":"translate");
+    }
+  }else if(transformGizmo){
+    transformGizmo.detach();
   }
-  $$("#visualExplorer [data-object-id]").forEach(button=>{
+  $("#visualExplorer [data-object-id]").forEach(button=>{
     button.classList.toggle("selected",button.dataset.objectId===selectedId);
   });
   const remove=$("#visualDeleteObject");
@@ -409,54 +416,14 @@ function pointerDown(event){
   }
   if(event.button!==0||visualMode!=="scene")return;
   const id=pickObject(event);
-  selectObject(id);
-  const object=currentObject();
-  if(!object||readOnly)return;
-  canvas.setPointerCapture(event.pointerId);
-  if(transformMode==="move"){
-    const point=eventPoint(event);
-    raycaster.setFromCamera(point,camera);
-    const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-object.y);
-    const hit=new THREE.Vector3();
-    if(raycaster.ray.intersectPlane(plane,hit)){
-      dragState={id:object.id,plane,offsetX:object.x-hit.x,offsetZ:object.z-hit.z};
-    }
-  }else{
-    dragState={id:object.id,lastX:event.clientX,lastY:event.clientY};
-  }
+  if(id)selectObject(id);
 }
 function pointerMove(event){
-  if(orbitState){
-    cameraYaw-=(event.clientX-orbitState.x)*.008;
-    cameraPitch=Math.max(-.05,Math.min(1.25,cameraPitch+(event.clientY-orbitState.y)*.006));
-    orbitState={x:event.clientX,y:event.clientY};
-    updateCamera();
-    return;
-  }
-  if(!dragState||playing||dragState.kind==="ui")return;
-  const object=model.find(dragState.id);
-  if(!object)return;
-  if(transformMode==="move"&&dragState.plane){
-    const point=eventPoint(event);
-    raycaster.setFromCamera(point,camera);
-    const hit=new THREE.Vector3();
-    if(raycaster.ray.intersectPlane(dragState.plane,hit)){
-      object.x=Number((hit.x+dragState.offsetX).toFixed(2));
-      object.z=Number((hit.z+dragState.offsetZ).toFixed(2));
-    }
-  }else if(transformMode==="rotate"){
-    object.ry=Number((object.ry+(event.clientX-dragState.lastX)*.8).toFixed(1));
-    dragState.lastX=event.clientX;
-  }else if(transformMode==="scale"){
-    const factor=Math.max(.2,Math.min(4,Math.exp(-(event.clientY-dragState.lastY)*.008)));
-    object.sx=Number((object.sx*factor).toFixed(2));
-    object.sy=Number((object.sy*factor).toFixed(2));
-    object.sz=Number((object.sz*factor).toFixed(2));
-    dragState.lastY=event.clientY;
-  }
-  applyTransform(object,object._group);
-  outline?.update();
-  renderProperties();
+  if(!orbitState)return;
+  cameraYaw-=(event.clientX-orbitState.x)*.008;
+  cameraPitch=Math.max(-.05,Math.min(1.25,cameraPitch+(event.clientY-orbitState.y)*.006));
+  orbitState={x:event.clientX,y:event.clientY};
+  updateCamera();
 }
 function pointerUp(){
   const changed=!!dragState;
@@ -508,7 +475,8 @@ function startPhysics(){
   $("#visualPlay").hidden=true;
   $("#visualStop").hidden=false;
   $("#visualDeleteObject").disabled=true;
-  $$("#studioVisualEditor [data-visual-add],#studioVisualEditor [data-visual-transform],#studioVisualEditor [data-visual-ui-add]").forEach(button=>button.disabled=true);
+  if(transformGizmo)transformGizmo.enabled=false;
+  $("#studioVisualEditor [data-visual-add],#studioVisualEditor [data-visual-transform],#studioVisualEditor [data-visual-ui-add]").forEach(button=>button.disabled=true);
   updateHistoryButtons();
   status("Play mode: unanchored objects fall under gravity. Press Stop to reset.");
 }
@@ -520,6 +488,7 @@ function stopPhysics(reset=true){
   $("#visualStop").hidden=true;
   $$("#studioVisualEditor [data-visual-add],#studioVisualEditor [data-visual-transform],#studioVisualEditor [data-visual-ui-add]").forEach(button=>button.disabled=readOnly);
   if(reset&&simulationSnapshot)restoreSnapshot(simulationSnapshot);
+  if(transformGizmo)transformGizmo.enabled=!readOnly;
   simulationSnapshot=null;
   updateSelection();updateHistoryButtons();
   status("Edit mode restored.");
@@ -810,6 +779,21 @@ function setup(){
   grid.position.y=-.04;
   scene.add(grid);
   raycaster=new THREE.Raycaster();
+  transformGizmo=new TransformControls(camera,renderer.domElement);
+  scene.add(transformGizmo.getHelper());
+  transformGizmo.addEventListener("objectChange",()=>{
+    const object=currentObject();
+    if(!object?._group)return;
+    object.x=object._group.position.x;object.y=object._group.position.y;object.z=object._group.position.z;
+    object.rx=THREE.MathUtils.radToDeg(object._group.rotation.x);
+    object.ry=THREE.MathUtils.radToDeg(object._group.rotation.y);
+    object.rz=THREE.MathUtils.radToDeg(object._group.rotation.z);
+    object.sx=object._group.scale.x;object.sy=object._group.scale.y;object.sz=object._group.scale.z;
+    outline?.update();renderProperties();
+  });
+  transformGizmo.addEventListener("dragging-changed",event=>{
+    if(!event.value){saveStored();pushHistory();renderProperties();}
+  });
   cameraTarget=new THREE.Vector3(0,.8,0);
   updateCamera();resizeRenderer();
   const observer=new ResizeObserver(resizeRenderer);
@@ -832,7 +816,8 @@ function setup(){
     const transform=event.target.closest("[data-visual-transform]");
     if(transform){
       transformMode=transform.dataset.visualTransform;
-      $$("#studioVisualEditor [data-visual-transform]").forEach(button=>button.classList.toggle("active",button===transform));
+      transformGizmo?.setMode(transformMode==="rotate"?"rotate":transformMode==="scale"?"scale":"translate");
+      $("#studioVisualEditor [data-visual-transform]").forEach(button=>button.classList.toggle("active",button===transform));
       return;
     }
     const uiAdd=event.target.closest("[data-visual-ui-add]");
@@ -887,8 +872,9 @@ function setup(){
 }
 async function boot(){
   try{
-    [THREE,{DataModel,Instance},{SnapshotHistory},{serializePlace,parsePlace,downloadPlace},{PhysicsBridge},{fileToBase64,parseGLB}]=await Promise.all([
-      import("https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js"),
+    [THREE,{TransformControls},{DataModel,Instance},{SnapshotHistory},{serializePlace,parsePlace,downloadPlace},{PhysicsBridge},{fileToBase64,parseGLB}]=await Promise.all([
+      import("https://esm.sh/three@0.160.1"),
+      import("https://esm.sh/three@0.160.1/examples/jsm/controls/TransformControls.js?deps=three@0.160.1"),
       import("/engine/datamodel.js"),
       import("/engine/history.js"),
       import("/engine/serializer.js"),
