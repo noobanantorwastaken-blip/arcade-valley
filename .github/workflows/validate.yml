@@ -1,0 +1,40 @@
+name: Validate Arcade Valley
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  syntax-and-layout:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check browser scripts
+        run: |
+          node --check app.js
+          node --check studio.js
+          node --check studio-visual.js
+          node --check game-links.js
+      - name: Check engine modules
+        run: |
+          for file in engine/*.js; do
+            node --check --input-type=module < "$file"
+          done
+      - name: Check required files
+        run: |
+          test -f index.html
+          test -f _redirects
+          test -f engine/datamodel.js
+          test -f engine/serializer.js
+          test -f engine/history.js
+          test -f engine/physics-worker.js
+          test -f engine/asset-loader.js
+          grep -q '/studio-visual.js' index.html
+          grep -q 'id="visualUndo"' index.html
+          grep -q 'id="visualExport"' index.html
