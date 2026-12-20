@@ -396,5 +396,6 @@ function init() {
   // A small set of examples keeps the creation screen useful even before cloud setup.
   renderProjects();
 }
+window.ArcadeValleyStudio={openNewProject,createFromForm,showEditor,runCurrent,saveCurrent};
 init();
 })();
