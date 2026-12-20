@@ -129,6 +129,12 @@
           <div class="studio-project-title"><input id="studioProjectName" maxlength="40" aria-label="Project name" value="My first game"><span id="studioModeBadge" class="studio-mode-badge">2D GAME</span></div>
           <div class="studio-editor-actions"><span class="studio-save-status" id="studioSaveStatus">Saved on this device</span><button class="studio-run-button" id="studioRun" type="button">▶ Run</button><button class="studio-save-button" id="studioSave">Save</button><button class="studio-publish-button" id="studioPublish">Publish</button></div>
         </div>
+
+        <div class="studio-view-tabs" id="studioViewTabs" hidden>
+          <button type="button" class="active" data-studio-view="code">⌨ Code editor</button>
+          <button type="button" data-studio-view="visual">◇ Visual Build</button>
+          <span>3D WORKSPACE</span>
+        </div>
         <div class="studio-workbench">
           <aside class="studio-toolbox">
             <div class="studio-tool-heading"><span>ADD TO SCENE</span><small>CLICK TO INSERT</small></div>
@@ -148,6 +154,71 @@
             <div class="studio-code-footer"><span><i></i> JAVASCRIPT</span><span id="studioLineCount">1 LINE</span></div>
             <div class="studio-help"><b>Quick tip</b><span>Try <code>arcade.text("Hello!", 30, 40, 24)</code> in 2D, or <code>arcade.addBox(0, 0, 0)</code> in 3D.</span></div>
           </section>
+        </div>
+
+        <div class="studio-visual-editor" id="studioVisualEditor" hidden>
+          <aside class="visual-sidebar">
+            <div class="visual-sidebar-tabs">
+              <button type="button" class="active" data-visual-mode="scene">Scene</button>
+              <button type="button" data-visual-mode="ui">UI design</button>
+            </div>
+            <section id="visualSceneTools">
+              <div class="visual-section-label">ADD OBJECT</div>
+              <div class="visual-add-grid">
+                <button type="button" data-visual-add="cube"><span>◈</span>Cube</button>
+                <button type="button" data-visual-add="sphere"><span>●</span>Sphere</button>
+                <button type="button" data-visual-add="cylinder"><span>⬭</span>Cylinder</button>
+                <button type="button" data-visual-add="ground"><span>▱</span>Ground</button>
+                <button type="button" data-visual-add="light"><span>☼</span>Light</button>
+              </div>
+              <div class="visual-section-label visual-tools-label">TRANSFORM</div>
+              <div class="visual-transform-tools">
+                <button type="button" class="active" data-visual-transform="move">↔ Move</button>
+                <button type="button" data-visual-transform="rotate">⟳ Rotate</button>
+                <button type="button" data-visual-transform="scale">⤢ Scale</button>
+              </div>
+              <p class="visual-tip">Select an object, then drag it in the viewport. Right-drag to orbit the camera and scroll to zoom.</p>
+            </section>
+            <section id="visualUITools" hidden>
+              <div class="visual-section-label">ADD UI ELEMENT</div>
+              <div class="visual-add-grid ui-add-grid">
+                <button type="button" data-visual-ui-add="text"><span>T</span>Text</button>
+                <button type="button" data-visual-ui-add="button"><span>▣</span>Button</button>
+                <button type="button" data-visual-ui-add="panel"><span>▤</span>Panel</button>
+              </div>
+              <p class="visual-tip">Drag elements on the preview. Select one to change its text, colour and size.</p>
+            </section>
+            <div class="visual-sidebar-foot">✦ Changes save in this browser while you build.</div>
+          </aside>
+          <section class="visual-center-panel">
+            <div class="visual-stage-toolbar">
+              <div><span class="preview-live-dot"></span><b id="visualStageTitle">3D SCENE</b><small id="visualStageHint">CLICK AN OBJECT TO SELECT</small></div>
+              <button type="button" id="visualFrameAll">Frame all</button>
+            </div>
+            <div class="visual-stage-wrap" id="visualSceneStage">
+              <canvas id="studioBuilderCanvas" aria-label="3D visual editor viewport"></canvas>
+              <div class="visual-canvas-hint">LEFT DRAG · MOVE OBJECT &nbsp; RIGHT DRAG · ORBIT &nbsp; SCROLL · ZOOM</div>
+            </div>
+            <div class="visual-ui-stage-wrap" id="visualUIStage" hidden>
+              <div class="visual-ui-artboard" id="studioUIArtboard">
+                <div class="visual-ui-empty">Add Text, Button or Panel to start designing your game UI.</div>
+              </div>
+            </div>
+            <div class="visual-stage-footer">
+              <span id="visualBuildStatus">Ready to build.</span>
+              <button type="button" id="visualApplyCode" class="visual-apply-button">Apply to code ↗</button>
+            </div>
+          </section>
+          <aside class="visual-inspector">
+            <section class="visual-inspector-section">
+              <div class="visual-inspector-title"><b>EXPLORER</b><span id="visualObjectCount">0 OBJECTS</span></div>
+              <div class="visual-explorer-list" id="visualExplorer"><div class="visual-inspector-empty">Your scene is empty.</div></div>
+            </section>
+            <section class="visual-inspector-section visual-properties-section">
+              <div class="visual-inspector-title"><b>PROPERTIES</b><button type="button" id="visualDeleteObject" disabled>Delete</button></div>
+              <div class="visual-properties" id="visualProperties"><div class="visual-inspector-empty">Select an object to edit its properties.</div></div>
+            </section>
+          </aside>
         </div>
       </div>
     </section>
@@ -182,5 +253,6 @@
   <script id="supabase-js" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="/app.js" defer></script>
   <script src="/studio.js" defer></script>
+  <script src="/studio-visual.js" defer></script>
 </body>
 </html>
