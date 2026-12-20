@@ -364,12 +364,35 @@ async function togglePublish() {
     state.projects.unshift(copy);writeLocal();state.readOnly=false;showEditor(copy);renderProjects();
     await saveCurrent(false);studioToast("Remix created in My projects.");return;
   }
-  syncCurrentFromEditor();const p=findCurrent();if(!p)return;
-  p.is_public=!p.is_public;p.updated_at=new Date().toISOString();writeLocal();
-  if(!state.cloud){p.is_public=false;writeLocal();studioToast("Connect cloud saves first to publish games.");setStatus("Saved on this device","local");return}
+  syncCurrentFromEditor();
+  const p=findCurrent();
+  if(!p)return;
+  const wasPublic=!!p.is_public;
+  p.is_public=!wasPublic;
+  p.updated_at=new Date().toISOString();
+  writeLocal();
+  if(!state.cloud) {
+    p.is_public=wasPublic;writeLocal();
+    studioToast("Connect cloud saves first to publish games.");
+    setStatus("Saved on this device","local");
+    $("#studioPublish").textContent=wasPublic?"Unpublish":"Publish";
+    return;
+  }
   setStatus("Publishing…");
   const ok=await cloudSave(p);
-  if(ok){window.dispatchEvent(new Event("av-projects-changed"));$("#studioPublish").textContent=p.is_public?"Unpublish":"Publish";setStatus(p.is_public?"Published to the community":"Removed from the community","online");studioToast(p.is_public?"Your game is published!":"Your game is unpublished.");loadCommunity()}
+  if(ok) {
+    window.dispatchEvent(new Event("av-projects-changed"));
+    $("#studioPublish").textContent=p.is_public?"Unpublish":"Publish";
+    setStatus(p.is_public?"Published to the community":"Removed from the community","online");
+    studioToast(p.is_public?"Your game is published!":"Your game is unpublished.");
+    loadCommunity();
+  } else {
+    p.is_public=wasPublic;
+    writeLocal();
+    $("#studioPublish").textContent=wasPublic?"Unpublish":"Publish";
+    setStatus("Saved on this device. Publishing did not complete.","local");
+    studioToast("Could not change publishing status. Your previous setting was kept.");
+  }
 }
 function deleteProject(id) {
   const p=state.projects.find(x=>x.id===id);if(!p)return;
