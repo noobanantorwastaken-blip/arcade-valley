@@ -206,6 +206,8 @@ function debounceSave() {
   state.saveTimer=setTimeout(()=>saveCurrent(false),1100);
 }
 function showEditor(project,readOnly=false) {
+  document.body.classList.add("studio-focused");
+  document.body.classList.toggle("studio-3d-mode",project.mode==="3d");
   state.current={...project};
   state.readOnly=readOnly;
   $("#studioDashboard").hidden=true;
@@ -237,6 +239,7 @@ function showEditor(project,readOnly=false) {
 }
 function activeTabIsStudio(){return !$("#page-studio").hidden && $("#page-studio").classList.contains("active")}
 function showDashboard() {
+  document.body.classList.remove("studio-focused","studio-3d-mode");
   clearTimeout(state.saveTimer);
   if(state.current&&!state.readOnly)saveCurrent(false);
   state.current=null;state.readOnly=false;
