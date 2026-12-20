@@ -229,11 +229,14 @@ async function openSharedGame() {
   const uuid=uuidFromShareCode(code);
   if(!uuid){showWatchError("That game link is not valid.");return;}
   let project=readLocalProjects().find(p=>String(p.id).toLowerCase()===uuid.toLowerCase())||null;
+  const isLocalProject=!!project;
+  let sessionUserId=null;
   if(!project){
     try{
       if(!window.supabase?.createClient)throw new Error("The game service is unavailable.");
       const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
       const {data:{session}}=await db.auth.getSession();
+      sessionUserId=session?.user?.id||null;
       const {data,error}=await db.from("studio_projects").select("id,owner_id,name,mode,code,is_public,created_at").eq("id",uuid).maybeSingle();
       if(error)throw error;
       if(!data)throw new Error("This game was not found. It may be private or unpublished.");
@@ -241,7 +244,7 @@ async function openSharedGame() {
       project=data;
     }catch(error){showWatchError(error?.message||"Could not load this game.");return;}
   }
-  if(!project.is_public&&!readLocalProjects().some(p=>String(p.id).toLowerCase()===uuid.toLowerCase())){
+  if(!project.is_public&&!isLocalProject&&project.owner_id!==sessionUserId){
     showWatchError("This game is private. Publish it in Studio so other players can open this link.");return;
   }
   $("#avWatchTitle").textContent=project.name||"Untitled game";
