@@ -185,7 +185,7 @@
                 <button type="button" data-visual-add="sphere"><span>●</span>Sphere</button>
                 <button type="button" data-visual-add="cylinder"><span>⬭</span>Cylinder</button>
                 <button type="button" data-visual-add="ground"><span>▱</span>Ground</button>
-                <button type="button" data-visual-add="light"><span>☼</span>Light</button>
+                <button type="button" data-visual-add="light"><span>☼</span>Light</button><button type="button" data-visual-add="group"><span>▰</span>Group</button>
               </div>
               <div class="visual-section-label visual-tools-label">TRANSFORM</div>
               <div class="visual-transform-tools">
@@ -193,7 +193,7 @@
                 <button type="button" data-visual-transform="rotate">⟳ Rotate</button>
                 <button type="button" data-visual-transform="scale">⤢ Scale</button>
               </div>
-              <p class="visual-tip">Select an object, then drag it in the viewport. Right-drag to orbit the camera and scroll to zoom.</p>
+              <div class="visual-section-label">ASSETS</div><button type="button" class="visual-import-model" id="visualImportModel">＋ Import .glb model</button><input type="file" id="visualModelFile" accept=".glb,model/gltf-binary" hidden><p class="visual-tip">Select a Group before adding objects to parent them inside it. Drag to move, right-drag to orbit, scroll to zoom.</p>
             </section>
             <section id="visualUITools" hidden>
               <div class="visual-section-label">ADD UI ELEMENT</div>
@@ -209,7 +209,7 @@
           <section class="visual-center-panel">
             <div class="visual-stage-toolbar">
               <div><span class="preview-live-dot"></span><b id="visualStageTitle">3D SCENE</b><small id="visualStageHint">CLICK AN OBJECT TO SELECT</small></div>
-              <button type="button" id="visualFrameAll">Frame all</button>
+              <div class="visual-stage-actions"><button type="button" id="visualUndo" disabled>↶ Undo</button><button type="button" id="visualRedo" disabled>↷ Redo</button><button type="button" id="visualFrameAll">Frame all</button><button type="button" id="visualPlay">▶ Play</button><button type="button" id="visualStop" hidden>■ Stop</button><button type="button" id="visualExport">Export .webplace</button><button type="button" id="visualImport">Import place</button><input type="file" id="visualImportFile" accept=".webplace,.json,application/json" hidden></div>
             </div>
             <div class="visual-stage-wrap" id="visualSceneStage">
               <canvas id="studioBuilderCanvas" aria-label="3D visual editor viewport"></canvas>
