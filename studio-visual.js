@@ -323,10 +323,10 @@ function projectOpen(event){
 function projectClose(){projectId="";readOnly=false;setView("code");}
 function applyToCode(){
   if(readOnly){status("Remix this project before editing it.");return;}
-  const lines=["// --- ARCADE VALLEY VISUAL SCENE: START ---","arcade.setBackground(\\"#111827\\");"];
+  const lines=["// --- ARCADE VALLEY VISUAL SCENE: START ---",'arcade.setBackground("#111827");'];
   objects.forEach((o,i)=>{
     const n="avVisual"+(i+1),num=v=>Number(v||0).toFixed(3);
-    if(o.type==="cube")lines.push("const "+n+" = arcade.addBox("+[num(o.x),num(o.y),num(o.z),JSON.stringify(o.color), "1"].join(", ")+");");
+    if(o.type==="cube")lines.push("const "+n+" = arcade.addBox("+[num(o.x),num(o.y),num(o.z),JSON.stringify(o.color),"1"].join(", ")+");");
     else if(o.type==="sphere")lines.push("const "+n+" = arcade.addSphere("+[num(o.x),num(o.y),num(o.z),JSON.stringify(o.color),".55"].join(", ")+");");
     else if(o.type==="ground")lines.push("const "+n+" = arcade.addGround("+JSON.stringify(o.color)+");");
     else if(o.type==="light")lines.push("const "+n+" = arcade.addLight("+JSON.stringify(o.color)+", 1.7);");
@@ -338,15 +338,15 @@ function applyToCode(){
     lines.push(n+".scale.set("+[num(o.sx),num(o.sy),num(o.sz)].join(", ")+");");
   });
   if(uiItems.length){
-    lines.push("const avUIRoot = document.createElement(\\"div\\"); Object.assign(avUIRoot.style,{position:\\"absolute\\",inset:\\"0\\",zIndex:20,pointerEvents:\\"none\\",fontFamily:\\"system-ui,sans-serif\\"}); document.body.appendChild(avUIRoot);");
+    lines.push('const avUIRoot = document.createElement("div"); Object.assign(avUIRoot.style,{position:"absolute",inset:"0",zIndex:20,pointerEvents:"none",fontFamily:"system-ui,sans-serif"}); document.body.appendChild(avUIRoot);');
     uiItems.forEach((o,i)=>{
       const n="avUI"+(i+1),tag=o.type==="button"?"button":"div";
       lines.push("const "+n+" = document.createElement("+JSON.stringify(tag)+"); "+n+".textContent="+JSON.stringify(o.text||o.name)+";");
-      lines.push("Object.assign("+n+".style,{position:\\"absolute\\",left:"+JSON.stringify(o.x+"%")+",top:"+JSON.stringify(o.y+"%")+",width:"+JSON.stringify(o.w+"%")+",height:"+JSON.stringify(o.h+"%")+",display:\\"flex\\",alignItems:\\"center\\",justifyContent:\\"center\\",boxSizing:\\"border-box\\",padding:\\"6px 10px\\",border:\\"1px solid #ffffff35\\",borderRadius:\\"9px\\",color:"+JSON.stringify(o.color)+",background:"+JSON.stringify(o.background)+",fontSize:"+JSON.stringify(o.fontSize+"px")+",fontWeight:\\"700\\",pointerEvents:"+JSON.stringify(o.type==="button"?"auto":"none")+"}); "+n+".style.cursor="+JSON.stringify(o.type==="button"?"pointer":"default")+"; avUIRoot.appendChild("+n+");");
+      lines.push('Object.assign('+n+'.style,{position:"absolute",left:'+JSON.stringify(o.x+"%")+',top:'+JSON.stringify(o.y+"%")+',width:'+JSON.stringify(o.w+"%")+',height:'+JSON.stringify(o.h+"%")+',display:"flex",alignItems:"center",justifyContent:"center",boxSizing:"border-box",padding:"6px 10px",border:"1px solid #ffffff35",borderRadius:"9px",color:'+JSON.stringify(o.color)+',background:'+JSON.stringify(o.background)+',fontSize:'+JSON.stringify(o.fontSize+"px")+',fontWeight:"700",pointerEvents:'+JSON.stringify(o.type==="button"?"auto":"none")+'}); '+n+'.style.cursor='+JSON.stringify(o.type==="button"?"pointer":"default")+'; avUIRoot.appendChild('+n+');');
     });
   }
   lines.push("// --- ARCADE VALLEY VISUAL SCENE: END ---");
-  const ok=window.ArcadeValleyStudio?.applyVisualCode(lines.join("\\n"));
+  const ok=window.ArcadeValleyStudio?.applyVisualCode(lines.join("\n"));
   if(ok)status("Scene and UI code added to game.js. Switch to Code editor, then press Run.");
   else status("Could not apply the visual scene. Open an editable 3D project first.");
 }
