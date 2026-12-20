@@ -113,7 +113,7 @@ function openNewProject() {
   if(!modal||!name){studioToast("The new project window could not load. Refresh the page and try again.");return}
   name.value="My first game";
   state.selectedMode="2d";
-  $("[data-project-mode]").forEach(b=>b.classList.toggle("selected",b.dataset.projectMode==="2d"));
+$$("[data-project-mode]").forEach(b=>b.classList.toggle("selected",b.dataset.projectMode==="2d"));
   modal.hidden=false;
   modal.setAttribute("aria-hidden","false");
   requestAnimationFrame(()=>name.focus());
