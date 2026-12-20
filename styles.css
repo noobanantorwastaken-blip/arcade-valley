@@ -297,3 +297,24 @@
 .visual-property-check input{accent-color:#a78bfa}
 .visual-property-check span{font-size:8px}
 @media(max-width:760px){.visual-stage-actions{width:100%;justify-content:flex-start}.visual-stage-toolbar{align-items:flex-start;flex-direction:column}.visual-stage-actions button{padding:7px 8px}}
+
+
+/* Make the game engine entry point visible on the Studio dashboard */
+.studio-engine-feature{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,.78fr);gap:18px;align-items:center;min-height:230px;margin:22px 0;padding:25px 27px;overflow:hidden;border:1px solid #a78bfa45;border-radius:18px;background:radial-gradient(ellipse at 78% 50%,#5943a62c,transparent 47%),linear-gradient(120deg,#201d35,#171725 70%);box-shadow:inset 0 1px #ffffff0b}
+.studio-engine-feature-copy{position:relative;z-index:2;max-width:540px}
+.studio-engine-kicker{display:inline-flex;align-items:center;gap:8px;color:#c7b5fb;font:8px var(--mono);letter-spacing:1.3px}
+.studio-engine-kicker i{width:7px;height:7px;border-radius:50%;background:#85e1a6;box-shadow:0 0 12px #85e1a6}
+.studio-engine-feature h2{margin:12px 0 8px;font:800 clamp(23px,3vw,35px) var(--display);letter-spacing:-1.1px}
+.studio-engine-feature p{max-width:490px;margin:0 0 17px;color:#b8b1ca;font-size:11px;line-height:1.7}
+.studio-engine-feature .primary-button{padding:11px 15px}
+.studio-engine-feature-preview{position:relative;min-height:180px;display:grid;place-items:center;perspective:600px}
+.engine-preview-grid{position:absolute;inset:5px 0 0;background-image:linear-gradient(#a78bfa17 1px,transparent 1px),linear-gradient(90deg,#a78bfa17 1px,transparent 1px);background-size:24px 24px;transform:perspective(300px) rotateX(61deg) scale(1.13);transform-origin:center bottom;mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent)}
+.engine-preview-cube{position:absolute;width:82px;height:82px;transform-style:preserve-3d;transform:rotateX(-28deg) rotateY(-38deg);background:linear-gradient(135deg,#cbb7ff,#7050c6);box-shadow:18px 18px 0 #382e62,0 0 55px #9874ff55}
+.engine-preview-orbit{position:absolute;width:170px;height:75px;border:1px solid #a78bfa99;border-radius:50%;transform:rotate(-27deg) rotateX(62deg);box-shadow:0 0 18px #a78bfa2a}
+.engine-preview-label{position:absolute;top:4px;left:5px;right:5px;display:flex;justify-content:space-between;color:#a69db9;font:7px var(--mono);letter-spacing:.7px}
+.engine-preview-label b{color:#89dfa9;font-weight:600}
+.engine-preview-axis{position:absolute;font:800 10px var(--mono)}
+.engine-axis-x{right:15%;top:38%;color:#f28c9a}
+.engine-axis-y{right:28%;top:8%;color:#8de0a8}
+.engine-axis-z{right:11%;top:63%;color:#8bc9ff}
+@media(max-width:760px){.studio-engine-feature{grid-template-columns:1fr;padding:20px}.studio-engine-feature-preview{min-height:130px}.studio-engine-feature-preview .engine-preview-cube{width:58px;height:58px}}
