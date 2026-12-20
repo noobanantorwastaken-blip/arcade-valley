@@ -243,49 +243,54 @@ function addSnippet(type) {
   const pos=(before+prefix+snippet+"\n").length;
   area.focus();area.setSelectionRange(pos,pos);updateLineCount();debounceSave();
 }
-function runnerDocument(mode) {
-  const common=`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+function runnerDocument(mode, gameCode="") {
+  const safeCode=String(gameCode||"").replace(/<\/script/gi,"<\\/script");
+  const common=\`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
   *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111827;color:#f4f2ff;font:13px system-ui}canvas{display:block;width:100%;height:100%}#hint{position:absolute;bottom:9px;left:11px;color:#a8a3bd;font:10px system-ui;pointer-events:none;background:#10121b88;padding:5px 8px;border-radius:7px}
-  </style></head><body><canvas id="game"></canvas><div id="hint">${mode==="3d"?"Drag to look around · Scroll to zoom":"Your 2D game preview"}</div>`;
-  if(mode==="2d") return common+`<script>
+  </style></head><body><canvas id="game"></canvas><div id="hint">\${mode==="3d"?"Drag to look around · Scroll to zoom":"Your 2D game preview"}</div>\`;
+  if(mode==="2d") return common+\`<script>
   const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
-  let bg="#111827",updates=[],clicks=[],running=false,last=0,keys={};
-  function resize(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=Math.max(1,Math.floor(r.width*d));canvas.height=Math.max(1,Math.floor(r.height*d));ctx.setTransform(d,0,0,d,0,0);api.width=r.width;api.height=r.height;}
-  const api={width:800,height:480,keys,
-   setBackground(c){bg=c},
-   rect(x,y,w,h,c="#a78bfa"){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)},
-   circle(x,y,r,c="#a78bfa"){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()},
-   text(t,x,y,size=20,c="#fff"){ctx.fillStyle=c;ctx.font="600 "+size+"px system-ui";ctx.fillText(String(t),x,y)},
-   onUpdate(fn){if(typeof fn==="function")updates.push(fn)},
-   onClick(fn){if(typeof fn==="function")clicks.push(fn)},
-   log(...args){parent.postMessage({type:"av-log",message:args.map(String).join(" ")},"*")}
+  let bg="#111827",updates=[],clicks=[],last=0,keys={};
+  const arcade={width:800,height:480,keys,
+    setBackground(c){bg=c},
+    rect(x,y,w,h,c="#a78bfa"){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)},
+    circle(x,y,r,c="#a78bfa"){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()},
+    text(t,x,y,size=20,c="#fff"){ctx.fillStyle=c;ctx.font="600 "+size+"px system-ui";ctx.fillText(String(t),x,y)},
+    onUpdate(fn){if(typeof fn==="function")updates.push(fn)},
+    onClick(fn){if(typeof fn==="function")clicks.push(fn)},
+    log(...args){parent.postMessage({type:"av-log",message:args.map(String).join(" ")},"*")}
   };
-  function frame(now){const dt=Math.min((now-last)/1000||0,.05);last=now;const w=canvas.clientWidth,h=canvas.clientHeight;ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);for(const fn of updates){try{fn(dt)}catch(e){parent.postMessage({type:"av-error",message:e.message},"*");updates=[];break}}requestAnimationFrame(frame)}
-  canvas.addEventListener("click",e=>{const r=canvas.getBoundingClientRect(),p={x:e.clientX-r.left,y:e.clientY-r.top};for(const fn of clicks){try{fn(p)}catch(err){api.log(err.message)}}});
+  function resize(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=Math.max(1,Math.floor(r.width*d));canvas.height=Math.max(1,Math.floor(r.height*d));ctx.setTransform(d,0,0,d,0,0);arcade.width=r.width;arcade.height=r.height}
+  resize();new ResizeObserver(resize).observe(canvas);
+  canvas.addEventListener("click",e=>{const r=canvas.getBoundingClientRect(),p={x:e.clientX-r.left,y:e.clientY-r.top};for(const fn of clicks){try{fn(p)}catch(err){arcade.log(err.message)}}});
   addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true});addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false});
-  new ResizeObserver(resize).observe(canvas);resize();
-  addEventListener("message",e=>{if(e.data?.type==="av-key"){keys[String(e.data.key).toLowerCase()]=!!e.data.down;return}if(e.data?.type!=="av-run")return;updates=[];clicks=[];try{new Function("arcade",e.data.code)(api);parent.postMessage({type:"av-ran",runId:e.data.runId},"*")}catch(err){parent.postMessage({type:"av-error",runId:e.data.runId,message:err.message},"*")}});
-  requestAnimationFrame(frame);parent.postMessage({type:"av-ready"},"*");
-  <\/script></body></html>`;
-  return common+`
-  <script type="module">
+  addEventListener("message",e=>{if(e.data?.type==="av-key")keys[String(e.data.key).toLowerCase()]=!!e.data.down});
+  try {
+    (function(arcade){\${safeCode}
+    })(arcade);
+    parent.postMessage({type:"av-ran"},"*");
+  } catch(err) { parent.postMessage({type:"av-error",message:err.message||String(err)},"*"); }
+  function frame(now){const dt=Math.min((now-last)/1000||0,.05);last=now;ctx.fillStyle=bg;ctx.fillRect(0,0,canvas.clientWidth,canvas.clientHeight);for(const fn of updates){try{fn(dt)}catch(e){parent.postMessage({type:"av-error",message:e.message||String(e)},"*");updates=[];break}}requestAnimationFrame(frame)}
+  requestAnimationFrame(frame);
+  </script></body></html>\`;
+  return common+\`<script type="module">
   const canvas=document.getElementById("game");
   try {
-    const THREE=await import("https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js");
+    const THREE=await import("https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js");
     const scene=new THREE.Scene();scene.background=new THREE.Color("#111827");
     const camera=new THREE.PerspectiveCamera(55,1,.1,100);let distance=7,angle=.65,elevation=.38;
     function placeCamera(){camera.position.set(Math.sin(angle)*distance,Math.max(.2,Math.sin(elevation)*distance),Math.cos(angle)*distance);camera.lookAt(0,0,0)}
     placeCamera();
-    const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(canvas.clientWidth||600,canvas.clientHeight||420,false);renderer.shadowMap.enabled=true;
+    const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(canvas.clientWidth||600,canvas.clientHeight||420,false);
     scene.add(new THREE.HemisphereLight(0xffffff,0x526078,2));
-    const light=new THREE.DirectionalLight(0xffffff,2.2);light.position.set(4,7,5);light.castShadow=true;scene.add(light);
+    const light=new THREE.DirectionalLight(0xffffff,2.2);light.position.set(4,7,5);scene.add(light);
     const objects=[],updates=[];let last=0,dragging=false,lastX=0,lastY=0;
-    const api={
+    const arcade={
       THREE,scene,camera,
       setBackground(c){scene.background=new THREE.Color(c)},
-      addBox(x=0,y=.5,z=0,color="#a78bfa",size=1){const mesh=new THREE.Mesh(new THREE.BoxGeometry(size,size,size),new THREE.MeshStandardMaterial({color}));mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);objects.push(mesh);return mesh},
-      addSphere(x=0,y=.5,z=0,color="#ffad72",radius=.55){const mesh=new THREE.Mesh(new THREE.SphereGeometry(radius,32,24),new THREE.MeshStandardMaterial({color,roughness:.5}));mesh.position.set(x,y,z);mesh.castShadow=true;scene.add(mesh);objects.push(mesh);return mesh},
-      addGround(color="#26334a"){const mesh=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshStandardMaterial({color,roughness:.92}));mesh.rotation.x=-Math.PI/2;mesh.position.y=-.02;mesh.receiveShadow=true;scene.add(mesh);return mesh},
+      addBox(x=0,y=.5,z=0,color="#a78bfa",size=1){const mesh=new THREE.Mesh(new THREE.BoxGeometry(size,size,size),new THREE.MeshStandardMaterial({color}));mesh.position.set(x,y,z);mesh.castShadow=true;scene.add(mesh);objects.push(mesh);return mesh},
+      addSphere(x=0,y=.5,z=0,color="#ffad72",radius=.55){const mesh=new THREE.Mesh(new THREE.SphereGeometry(radius,24,18),new THREE.MeshStandardMaterial({color,roughness:.5}));mesh.position.set(x,y,z);scene.add(mesh);objects.push(mesh);return mesh},
+      addGround(color="#26334a"){const mesh=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshStandardMaterial({color}));mesh.rotation.x=-Math.PI/2;mesh.position.y=-.02;scene.add(mesh);return mesh},
       addLight(color=0xffffff,intensity=1){const l=new THREE.PointLight(color,intensity,30);l.position.set(2,4,2);scene.add(l);return l},
       onUpdate(fn){if(typeof fn==="function")updates.push(fn)},
       log(...args){parent.postMessage({type:"av-log",message:args.map(String).join(" ")},"*")}
@@ -295,41 +300,29 @@ function runnerDocument(mode) {
     canvas.addEventListener("pointerup",()=>dragging=false);canvas.addEventListener("pointercancel",()=>dragging=false);
     canvas.addEventListener("pointermove",e=>{if(!dragging)return;angle-=(e.clientX-lastX)*.008;elevation=Math.max(-.1,Math.min(1.35,elevation+(e.clientY-lastY)*.006));lastX=e.clientX;lastY=e.clientY;placeCamera()});
     canvas.addEventListener("wheel",e=>{distance=Math.max(3,Math.min(16,distance+e.deltaY*.008));placeCamera()},{passive:true});
-    function frame(now){const dt=Math.min((now-last)/1000||0,.05);last=now;for(const fn of updates){try{fn(dt)}catch(e){parent.postMessage({type:"av-error",message:e.message},"*");updates.length=0;break}}renderer.render(scene,camera);requestAnimationFrame(frame)}
-    addEventListener("message",e=>{if(e.data?.type!=="av-run")return;for(const o of objects){scene.remove(o);o.geometry?.dispose();if(o.material?.dispose)o.material.dispose()}objects.length=0;updates.length=0;try{new Function("arcade",e.data.code)(api);parent.postMessage({type:"av-ran",runId:e.data.runId},"*")}catch(err){parent.postMessage({type:"av-error",runId:e.data.runId,message:err.message},"*")}});
-    requestAnimationFrame(frame);parent.postMessage({type:"av-ready"},"*");
-  } catch(error) { parent.postMessage({type:"av-error",message:"Could not load the 3D engine: "+error.message},"*"); }
-  <\/script></body></html>`;
-}
-function studioToast(message) {
+    try {
+      (function(arcade){\${safeCode}
+      })(arcade);
+      parent.postMessage({type:"av-ran"},"*");
+    } catch(err) { parent.postMessage({type:"av-error",message:err.message||String(err)},"*"); }
+    function frame(now){const dt=Math.min((now-last)/1000||0,.05);last=now;for(const fn of updates){try{fn(dt)}catch(e){parent.postMessage({type:"av-error",message:e.message||String(e)},"*");updates.length=0;break}}renderer.render(scene,camera);requestAnimationFrame(frame)}
+    requestAnimationFrame(frame);
+  } catch(error) { parent.postMessage({type:"av-error",message:"Could not start the 3D preview: "+(error.message||String(error))},"*"); }
+  </script></body></html>\`;
+}function studioToast(message) {
   const el=$("#toast");if(!el)return;el.textContent=message;el.classList.add("show");
   clearTimeout(studioToast.timer);studioToast.timer=setTimeout(()=>el.classList.remove("show"),2400);
 }
 function runCurrent() {
   if(!state.current)return;
   if(!state.readOnly){syncCurrentFromEditor();debounceSave();}
-  $("#studioOutput").textContent="Starting preview…";
-  $("#studioPreviewPlaceholder").hidden=true;
   const frame=$("#studioPreview");
   const code=$("#studioCode").value;
-  const runId=++state.runId;
-  state.lastAck=0;
-  if(!state.frameReady){state.pendingRun=true;$("#studioOutput").textContent="Loading preview…";return;}
-  state.pendingRun=false;
-  let attempts=0;
-  const send=()=>{
-    if(state.lastAck===runId||state.runId!==runId||!state.current)return;
-    try{frame.contentWindow.postMessage({type:"av-run",code,runId},"*")}catch(error){$("#studioOutput").textContent="Could not message the preview: "+error.message;return}
-    attempts++;
-    if(attempts<6)setTimeout(send,180);
-    else if(state.lastAck!==runId){
-      $("#studioOutput").textContent="The preview did not respond. Press Refresh preview and try Run again.";
-      $("#studioPreviewPlaceholder").hidden=false;
-      $("#studioPreviewPlaceholder").querySelector("b").textContent="Preview did not respond.";
-      $("#studioPreviewPlaceholder").querySelector("small").textContent="Try Refresh preview, then press Run.";
-    }
-  };
-  send();
+  $("#studioOutput").textContent="Starting your game preview…";
+  $("#studioPreviewPlaceholder").hidden=true;
+  state.frameReady=false;state.pendingRun=false;
+  frame.onload=()=>{state.frameReady=true;};
+  frame.srcdoc=runnerDocument(state.current.mode,code);
 }
 function listenFrame() {
   window.addEventListener("message",event=>{
