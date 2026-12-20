@@ -164,3 +164,13 @@
 @media(max-width:1200px){.studio-workbench{grid-template-columns:150px minmax(250px,1fr)}.studio-code-panel{grid-column:1/-1;min-height:400px}.studio-code-panel textarea{min-height:300px}.studio-project-grid,.studio-community-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.studio-editor-topbar{flex-wrap:wrap}.studio-project-title{order:2;flex-basis:100%;}.studio-editor-actions{margin-left:auto}.studio-save-status{display:none}.studio-workbench{grid-template-columns:1fr}.studio-toolbox{order:2}.studio-preview-column{order:1;min-height:450px}.studio-code-panel{order:3;grid-column:auto}.studio-tool-group{grid-template-columns:repeat(2,minmax(0,1fr))}.studio-tool-tip{display:none}.studio-project-grid,.studio-community-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:570px){.studio-hero-row{align-items:flex-start;flex-direction:column}.studio-hero-row h1{font-size:31px}.studio-welcome-card{align-items:flex-start;padding:14px}.studio-welcome-art{right:9px;font-size:64px}.studio-editor-topbar{gap:7px;padding:8px}.studio-editor-actions{width:100%;justify-content:flex-end}.studio-run-button,.studio-save-button,.studio-publish-button{padding:8px}.studio-back-button{font-size:8px}.studio-preview-column{min-height:390px}.studio-viewport{min-height:270px}.studio-project-grid,.studio-community-grid{grid-template-columns:1fr 1fr;gap:8px}.studio-project-art{height:85px}.studio-project-card-body{padding:9px}.studio-project-card-actions button{font-size:8px}}
+
+
+/* Full-screen game preview */
+.studio-preview-actions{display:flex;align-items:center;gap:7px}
+.studio-fullscreen{min-height:27px;padding:0 9px;border:1px solid #a78bfa38;border-radius:7px;background:#a78bfa12;color:#d7c7ff;font-size:9px;font-weight:800;white-space:nowrap}
+.studio-fullscreen:hover{background:#a78bfa24;border-color:#a78bfa70}
+.studio-viewport:fullscreen{width:100vw;height:100vh;min-height:0;flex:none;border:0;border-radius:0;background:#111827}
+.studio-viewport:fullscreen iframe{width:100%;height:100%}
+.studio-viewport.is-fullscreen-fallback{position:fixed!important;inset:0!important;z-index:9999!important;width:100vw!important;height:100vh!important;min-height:0!important;border:0!important;border-radius:0!important}
+.studio-viewport.is-fullscreen-fallback iframe{width:100%;height:100%}
