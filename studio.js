@@ -7,7 +7,7 @@ const $ = (s, root=document) => root.querySelector(s);
   const $$ = (s, root=document) => [...root.querySelectorAll(s)];
 const state = {
   client: null, user: null, cloud: false, projects: [], current: null,
-  selectedMode: "2d", frameReady: false, pendingRun: false,
+  selectedMode: "3d", frameReady: false, pendingRun: false,
   readOnly: false, saveTimer: null, community: [], runId: 0, lastAck: 0
 };
 const starters = {
@@ -119,8 +119,8 @@ function openNewProject() {
   const name=$("#newProjectName");
   if(!modal||!name){studioToast("The new project window could not load. Refresh the page and try again.");return}
   name.value="My first game";
-  state.selectedMode="2d";
-$$("[data-project-mode]").forEach(b=>b.classList.toggle("selected",b.dataset.projectMode==="2d"));
+  state.selectedMode="3d";
+  $("[data-project-mode]").forEach(b=>b.classList.toggle("selected",b.dataset.projectMode==="3d"));
   modal.hidden=false;
   modal.setAttribute("aria-hidden","false");
   requestAnimationFrame(()=>name.focus());
@@ -448,6 +448,7 @@ function bindEvents() {
   $("#closeNewProject").addEventListener("click",()=>$("#newProjectModal").hidden=true);
   $("#newProjectModal").addEventListener("click",e=>{if(e.target.id==="newProjectModal")$("#newProjectModal").hidden=true});
   $("#newProjectForm").addEventListener("submit",createFromForm);
+  $("#create3DEngineProject")?.addEventListener("click",()=>{openNewProject();state.selectedMode="3d";$("#newProjectName").value="My 3D World";$("[data-project-mode]").forEach(b=>b.classList.toggle("selected",b.dataset.projectMode==="3d"));});
   $$("[data-project-mode]").forEach(b=>b.addEventListener("click",()=>{state.selectedMode=b.dataset.projectMode;$$("[data-project-mode]").forEach(x=>x.classList.toggle("selected",x===b))}));
   $("#studioProjectGrid").addEventListener("click",e=>{
     const open=e.target.closest("[data-open-project]");if(open){const p=state.projects.find(x=>x.id===open.dataset.openProject);if(p)showEditor(p);return}
