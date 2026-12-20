@@ -104,7 +104,7 @@ function renderProjects() {
   if(grid) grid.innerHTML=state.projects.length?state.projects.map(p=>projectCard(p)).join(""):'<div class="studio-empty"><span>🎮</span><strong>Your first game starts here.</strong><p>Create a 2D or 3D project. Your work saves as you go.</p><button class="primary-button" id="emptyStudioCreate">Create your first game <span>→</span></button></div>';
   $("#studioProjectCount").textContent=state.projects.length+" "+(state.projects.length===1?"project":"projects");
   const community=$("#studioCommunityGrid");
-  if(community) community.innerHTML=state.community.length?state.community.map(projectCard.bind(null)).join(""):'<div class="studio-muted-card">No community games have been published yet. Publish a project to share it here.</div>';
+  if(community) community.innerHTML=state.community.length?state.community.map(p=>projectCard(p,true)).join(""):'<div class="studio-muted-card">No community games have been published yet. Publish a project to share it here.</div>';
 }
 function openNewProject() {
   $("#newProjectName").value="My first game";
@@ -213,6 +213,7 @@ function showEditor(project,readOnly=false) {
   state.frameReady=false; state.pendingRun=false;
   $("#studioPreviewPlaceholder").hidden=false;
   $("#studioOutput").textContent="Loading your "+project.mode+" preview…";
+  $("#studioPreviewPlaceholder").innerHTML="<span>▶</span><b>Your game will appear here.</b><small>Press Run to bring your scene to life.</small>";
   frame.onload=()=>{state.frameReady=true;$("#studioOutput").textContent="Ready. Press Run to preview your game.";};
   frame.srcdoc=runnerDocument(project.mode);
   clearTimeout(state.saveTimer);
@@ -346,7 +347,6 @@ function deleteProject(id) {
 }
 function bindEvents() {
   $("#newStudioProject").addEventListener("click",openNewProject);
-  $("#emptyStudioCreate").addEventListener("click",openNewProject);
   $("#closeNewProject").addEventListener("click",()=>$("#newProjectModal").hidden=true);
   $("#newProjectModal").addEventListener("click",e=>{if(e.target.id==="newProjectModal")$("#newProjectModal").hidden=true});
   $("#newProjectForm").addEventListener("submit",createFromForm);
@@ -354,7 +354,7 @@ function bindEvents() {
   $("#studioProjectGrid").addEventListener("click",e=>{
     const open=e.target.closest("[data-open-project]");if(open){const p=state.projects.find(x=>x.id===open.dataset.openProject);if(p)showEditor(p);return}
     const del=e.target.closest("[data-delete-project]");if(del)deleteProject(del.dataset.deleteProject);
-    if(e.target.id==="emptyStudioCreate")openNewProject();
+    if(e.target.closest("#emptyStudioCreate"))openNewProject();
   });
   $("#studioCommunityGrid").addEventListener("click",e=>{const b=e.target.closest("[data-fork-project]");if(!b)return;const p=state.community.find(x=>x.id===b.dataset.forkProject);if(p)showEditor(p,true)});
   $("#studioBack").addEventListener("click",showDashboard);
