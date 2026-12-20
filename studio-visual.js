@@ -648,6 +648,7 @@ function projectOpen(event){
   stopPhysics(true);
   projectId=details.id||"";
   readOnly=!!details.readOnly;
+  visualMode="scene";transformMode="move";
   selectedId=null;selectedUIId=null;
   cameraDistance=14;cameraYaw=.72;cameraPitch=.48;
   cameraTarget=new THREE.Vector3(0,.8,0);
@@ -658,6 +659,10 @@ function projectOpen(event){
   }
   if(!model)model=new DataModel();
   rebuildScene();renderUI();renderExplorer();renderProperties();
+  $("#studioVisualEditor [data-visual-mode]").forEach(button=>button.classList.toggle("active",button.dataset.visualMode==="scene"));
+  $("#visualSceneTools").hidden=false;$("#visualUITools").hidden=true;$("#visualSceneStage").hidden=false;$("#visualUIStage").hidden=true;
+  $("#studioVisualEditor [data-visual-transform]").forEach(button=>button.classList.toggle("active",button.dataset.visualTransform==="move"));
+  transformGizmo?.setMode("translate");
   history.reset(sceneSnapshot());updateHistoryButtons();
   $("#visualDeleteObject").disabled=readOnly;
   $("#studioViewTabs").hidden=details.mode!=="3d";
