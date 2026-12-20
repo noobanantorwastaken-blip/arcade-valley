@@ -467,7 +467,7 @@ function applyVisualCode(code) {
   const start=area.value.indexOf(startMarker),end=area.value.indexOf(endMarker);
   if(area.value.trim()===starters["3d"].trim()) area.value=code;
   else if(start>=0&&end>=start) area.value=area.value.slice(0,start)+code+area.value.slice(end+endMarker.length);
-  else area.value=area.value.replace(/\\s*$/,"")+"\\n\\n"+code;
+  else area.value=area.value.replace(/\s*$/,"")+"\n\n"+code;
   updateLineCount();
   debounceSave();
   return true;
