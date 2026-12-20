@@ -139,6 +139,9 @@ async function connectCloud() {
     writeLocal();
     setStatus("Cloud saves are on. Your projects sync to your account.", "online");
     renderProjects();
+    const syncedIds=new Set(cloudRows.map(p=>p.id));
+    const localOnly=state.projects.filter(p=>!syncedIds.has(p.id));
+    for (const project of localOnly) await cloudSave(project);
     loadCommunity();
   } catch(error) {
     state.cloud=false;
@@ -239,8 +242,8 @@ function addSnippet(type) {
 function runnerDocument(mode) {
   const common=`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
   *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111827;color:#f4f2ff;font:13px system-ui}canvas{display:block;width:100%;height:100%}#hint{position:absolute;bottom:9px;left:11px;color:#a8a3bd;font:10px system-ui;pointer-events:none;background:#10121b88;padding:5px 8px;border-radius:7px}
-  </style></head><body><canvas id="game"></canvas><div id="hint">${mode==="3d"?"Drag to look around · Scroll to zoom":"Your 2D game preview"}</div><script>`;
-  if(mode==="2d") return common+`
+  </style></head><body><canvas id="game"></canvas><div id="hint">${mode==="3d"?"Drag to look around · Scroll to zoom":"Your 2D game preview"}</div>`;
+  if(mode==="2d") return common+`<script>
   const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
   let bg="#111827",updates=[],clicks=[],running=false,last=0,keys={};
   function resize(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=Math.max(1,Math.floor(r.width*d));canvas.height=Math.max(1,Math.floor(r.height*d));ctx.setTransform(d,0,0,d,0,0);api.width=r.width;api.height=r.height;}
@@ -300,6 +303,7 @@ function studioToast(message) {
 }
 function runCurrent() {
   if(!state.current)return;
+  if(!state.readOnly){syncCurrentFromEditor();debounceSave();}
   $("#studioOutput").textContent="Running your game…";
   $("#studioPreviewPlaceholder").hidden=true;
   const frame=$("#studioPreview");
