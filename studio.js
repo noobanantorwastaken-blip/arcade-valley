@@ -7,7 +7,7 @@ const $ = (s, root=document) => root.querySelector(s);
 const state = {
   client: null, user: null, cloud: false, projects: [], current: null,
   selectedMode: "2d", frameReady: false, pendingRun: false,
-  readOnly: false, saveTimer: null, community: []
+  readOnly: false, saveTimer: null, community: [], runId: 0, lastAck: 0
 };
 const starters = {
   "2d": `// Your first 2D game! Change the code and press Run.
@@ -221,7 +221,7 @@ function showEditor(project,readOnly=false) {
   $("#studioPreviewPlaceholder").hidden=false;
   $("#studioOutput").textContent="Loading your "+project.mode+" preview…";
   $("#studioPreviewPlaceholder").innerHTML="<span>▶</span><b>Your game will appear here.</b><small>Press Run to bring your scene to life.</small>";
-  frame.onload=()=>{state.frameReady=true;$("#studioOutput").textContent="Ready. Press Run to preview your game.";};
+  frame.onload=()=>{state.frameReady=true;$("#studioOutput").textContent="Preview ready. Press Run to start.";if(state.pendingRun){state.pendingRun=false;runCurrent()}};
   frame.srcdoc=runnerDocument(project.mode);
   clearTimeout(state.saveTimer);
   if(activeTabIsStudio())window.scrollTo({top:0,behavior:"smooth"});
@@ -264,7 +264,7 @@ function runnerDocument(mode) {
   canvas.addEventListener("click",e=>{const r=canvas.getBoundingClientRect(),p={x:e.clientX-r.left,y:e.clientY-r.top};for(const fn of clicks){try{fn(p)}catch(err){api.log(err.message)}}});
   addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true});addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false});
   new ResizeObserver(resize).observe(canvas);resize();
-  addEventListener("message",e=>{if(e.data?.type!=="av-run")return;updates=[];clicks=[];try{new Function("arcade",e.data.code)(api);parent.postMessage({type:"av-ran"},"*")}catch(err){parent.postMessage({type:"av-error",message:err.message},"*")}});
+  addEventListener("message",e=>{if(e.data?.type==="av-key"){keys[String(e.data.key).toLowerCase()]=!!e.data.down;return}if(e.data?.type!=="av-run")return;updates=[];clicks=[];try{new Function("arcade",e.data.code)(api);parent.postMessage({type:"av-ran",runId:e.data.runId},"*")}catch(err){parent.postMessage({type:"av-error",runId:e.data.runId,message:err.message},"*")}});
   requestAnimationFrame(frame);parent.postMessage({type:"av-ready"},"*");
   <\/script></body></html>`;
   return common+`
@@ -296,7 +296,7 @@ function runnerDocument(mode) {
     canvas.addEventListener("pointermove",e=>{if(!dragging)return;angle-=(e.clientX-lastX)*.008;elevation=Math.max(-.1,Math.min(1.35,elevation+(e.clientY-lastY)*.006));lastX=e.clientX;lastY=e.clientY;placeCamera()});
     canvas.addEventListener("wheel",e=>{distance=Math.max(3,Math.min(16,distance+e.deltaY*.008));placeCamera()},{passive:true});
     function frame(now){const dt=Math.min((now-last)/1000||0,.05);last=now;for(const fn of updates){try{fn(dt)}catch(e){parent.postMessage({type:"av-error",message:e.message},"*");updates.length=0;break}}renderer.render(scene,camera);requestAnimationFrame(frame)}
-    addEventListener("message",e=>{if(e.data?.type!=="av-run")return;for(const o of objects){scene.remove(o);o.geometry?.dispose();if(o.material?.dispose)o.material.dispose()}objects.length=0;updates.length=0;try{new Function("arcade",e.data.code)(api);parent.postMessage({type:"av-ran"},"*")}catch(err){parent.postMessage({type:"av-error",message:err.message},"*")}});
+    addEventListener("message",e=>{if(e.data?.type!=="av-run")return;for(const o of objects){scene.remove(o);o.geometry?.dispose();if(o.material?.dispose)o.material.dispose()}objects.length=0;updates.length=0;try{new Function("arcade",e.data.code)(api);parent.postMessage({type:"av-ran",runId:e.data.runId},"*")}catch(err){parent.postMessage({type:"av-error",runId:e.data.runId,message:err.message},"*")}});
     requestAnimationFrame(frame);parent.postMessage({type:"av-ready"},"*");
   } catch(error) { parent.postMessage({type:"av-error",message:"Could not load the 3D engine: "+error.message},"*"); }
   <\/script></body></html>`;
@@ -308,21 +308,50 @@ function studioToast(message) {
 function runCurrent() {
   if(!state.current)return;
   if(!state.readOnly){syncCurrentFromEditor();debounceSave();}
-  $("#studioOutput").textContent="Running your game…";
+  $("#studioOutput").textContent="Starting preview…";
   $("#studioPreviewPlaceholder").hidden=true;
   const frame=$("#studioPreview");
   const code=$("#studioCode").value;
-  if(!state.frameReady){state.pendingRun=true;$("#studioOutput").textContent="The preview is still loading…";return;}
-  frame.contentWindow.postMessage({type:"av-run",code},"*");
+  const runId=++state.runId;
+  state.lastAck=0;
+  if(!state.frameReady){state.pendingRun=true;$("#studioOutput").textContent="Loading preview…";return;}
+  state.pendingRun=false;
+  let attempts=0;
+  const send=()=>{
+    if(state.lastAck===runId||state.runId!==runId||!state.current)return;
+    try{frame.contentWindow.postMessage({type:"av-run",code,runId},"*")}catch(error){$("#studioOutput").textContent="Could not message the preview: "+error.message;return}
+    attempts++;
+    if(attempts<6)setTimeout(send,180);
+    else if(state.lastAck!==runId){
+      $("#studioOutput").textContent="The preview did not respond. Press Refresh preview and try Run again.";
+      $("#studioPreviewPlaceholder").hidden=false;
+      $("#studioPreviewPlaceholder").querySelector("b").textContent="Preview did not respond.";
+      $("#studioPreviewPlaceholder").querySelector("small").textContent="Try Refresh preview, then press Run.";
+    }
+  };
+  send();
 }
 function listenFrame() {
   window.addEventListener("message",event=>{
     if(event.source!==$("#studioPreview")?.contentWindow)return;
     const data=event.data||{};
-    if(data.type==="av-ready"){state.frameReady=true;if(state.pendingRun){state.pendingRun=false;runCurrent()}}
-    if(data.type==="av-ran"){$("#studioOutput").textContent="✓ Game is running. Try your scene or change the code and run again."}
+    if(data.type==="av-ready"){
+      state.frameReady=true;
+      $("#studioOutput").textContent="Preview ready. Press Run to start.";
+      if(state.pendingRun){state.pendingRun=false;runCurrent()}
+    }
+    if(data.type==="av-ran"){
+      state.lastAck=data.runId||state.runId;
+      $("#studioOutput").textContent="✓ Game is running. Click the preview and use the arrow keys or A / D to play.";
+    }
     if(data.type==="av-log"){$("#studioOutput").textContent+=($("#studioOutput").textContent?"\n":"")+String(data.message).slice(0,300)}
-    if(data.type==="av-error"){$("#studioOutput").textContent="⚠ "+String(data.message).slice(0,500);$("#studioPreviewPlaceholder").hidden=false;$("#studioPreviewPlaceholder").querySelector("b").textContent="There's an error in your script.";$("#studioPreviewPlaceholder").querySelector("small").textContent="Read the output below, fix the code, and press Run again."}
+    if(data.type==="av-error"){
+      state.lastAck=data.runId||state.runId;
+      $("#studioOutput").textContent="⚠ "+String(data.message).slice(0,500);
+      $("#studioPreviewPlaceholder").hidden=false;
+      $("#studioPreviewPlaceholder").querySelector("b").textContent="There's an error in your script.";
+      $("#studioPreviewPlaceholder").querySelector("small").textContent="Read the output below, fix the code, and press Run again.";
+    }
   });
 }
 function createFromForm(event) {
@@ -382,8 +411,15 @@ function bindEvents() {
   $("#studioResetCode").addEventListener("click",()=>{if(!state.current||state.readOnly)return;if(confirm("Reset this script to its starter code? Your changes to the script will be replaced.")){ $("#studioCode").value=starters[state.current.mode];updateLineCount();debounceSave();runCurrent()}});
   $$(".studio-tool-group").forEach(group=>group.addEventListener("click",e=>{const b=e.target.closest("[data-insert]");if(b)addSnippet(b.dataset.insert)}));
   document.addEventListener("keydown",e=>{
-    if((e.ctrlKey||e.metaKey)&&e.key==="Enter"&&state.current){e.preventDefault();runCurrent()}
+    if((e.ctrlKey||e.metaKey)&&e.key==="Enter"&&state.current){e.preventDefault();runCurrent();return}
+    if(state.current&&state.current.mode==="2d"&&["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","a","d","w","s"," "].includes(e.key)){
+      if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
+      $("#studioPreview").contentWindow?.postMessage({type:"av-key",key:e.key,down:true},"*");
+    }
     if(e.key==="Escape"&&!$("#newProjectModal").hidden)$("#newProjectModal").hidden=true;
+  });
+  document.addEventListener("keyup",e=>{
+    if(state.current&&state.current.mode==="2d")$("#studioPreview").contentWindow?.postMessage({type:"av-key",key:e.key,down:false},"*");
   });
 }
 function initNavigation() {
