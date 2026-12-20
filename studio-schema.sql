@@ -16,6 +16,8 @@ create table if not exists public.studio_projects (
 
 alter table public.studio_projects enable row level security;
 
+grant usage on schema public to anon, authenticated;
+
 grant select, insert, update, delete on public.studio_projects to authenticated;
 grant select on public.studio_projects to anon;
 
