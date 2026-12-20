@@ -150,6 +150,7 @@ function applyToCode(){
     const attach=expression=>{if(parent!=="arcade.scene")lines.push("arcade.scene.remove("+variable+");"+parent+".add("+variable+");");};
     if(o.type==="group"){
       lines.push("const "+variable+"=new arcade.THREE.Group();arcade.scene.add("+variable+");");
+      attach();
     }else if(o.type==="cube"){
       lines.push("const "+variable+"=arcade.addBox("+[number(o.x),number(o.y),number(o.z),JSON.stringify(o.color),"1"].join(",")+");");
       attach();
