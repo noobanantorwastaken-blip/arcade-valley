@@ -4,7 +4,7 @@ const $ = (s, root=document) => root.querySelector(s);
 const $$ = (s, root=document) => [...root.querySelectorAll(s)];
 const STORE_KEY = "av_visual_builder_v1";
 let THREE = null, scene = null, camera = null, renderer = null, grid = null;
-let projectId = "", readOnly = false, visualMode = "scene", transformMode = "move";
+let projectId = "", readOnly = false, visualMode = "scene", transformMode = "move", lastProjectDetail = null;
 let objects = [], uiItems = [], selectedId = null, selectedUIId = null, outline = null;
 let yaw = .72, pitch = .48, cameraDistance = 14;
 let raycaster, pointer = null, dragState = null, orbitState = null;
@@ -61,7 +61,7 @@ function makeMesh(o){
   return group;
 }
 function applyTransform(o,g){
-  if(o.type==="ground")g.rotation.x=Math.PI/2+THREE.MathUtils.degToRad(Number(o.rx)||-90);
+  if(o.type==="ground")g.rotation.x=THREE.MathUtils.degToRad(Number(o.rx)||-90);
   else g.rotation.set(THREE.MathUtils.degToRad(Number(o.rx)||0),THREE.MathUtils.degToRad(Number(o.ry)||0),THREE.MathUtils.degToRad(Number(o.rz)||0));
   g.position.set(Number(o.x)||0,Number(o.y)||0,Number(o.z)||0);
   g.scale.set(Math.max(.05,Number(o.sx)||1),Math.max(.05,Number(o.sy)||1),Math.max(.05,Number(o.sz)||1));
@@ -91,8 +91,13 @@ function explorerIcon(type){return ({cube:"◈",sphere:"●",cylinder:"⬭",grou
 function renderExplorer(){
   const list=$("#visualExplorer"),count=$("#visualObjectCount");
   if(!list)return;
-  count.textContent=objects.length+" OBJECT"+(objects.length===1?"":"S");
   list.innerHTML="";
+  if(visualMode==="ui"){
+    count.textContent=uiItems.length+" ELEMENT"+(uiItems.length===1?"":"S");
+    if(!uiItems.length){list.innerHTML='<div class="visual-inspector-empty">No UI elements yet.</div>';return;}
+    for(const item of uiItems){const b=document.createElement("button");b.type="button";b.className="visual-explorer-item"+(item.id===selectedUIId?" selected":"");b.dataset.uiExplorer=item.id;const icon=document.createElement("span");icon.textContent=item.type==="text"?"T":item.type==="button"?"▣":"▤";const name=document.createElement("span");name.textContent=item.name;const type=document.createElement("small");type.textContent=item.type;b.append(icon,name,type);list.appendChild(b);}return;
+  }
+  count.textContent=objects.length+" OBJECT"+(objects.length===1?"":"S");
   if(!objects.length){list.innerHTML='<div class="visual-inspector-empty">Your scene is empty.</div>';return;}
   for(const o of objects){
     const b=document.createElement("button");
@@ -236,7 +241,7 @@ function renderUI(){
 function uiPointerDown(e){
   const el=e.target.closest("[data-ui-id]");if(!el)return;
   const item=uiItems.find(x=>x.id===el.dataset.uiId);if(!item)return;
-  e.preventDefault();selectedUIId=item.id;selectedId=null;
+  e.preventDefault();selectedUIId=item.id;selectedId=null;updateSelection();
   dragState={kind:"ui",id:item.id,startX:e.clientX,startY:e.clientY,x:item.x,y:item.y};
   renderUI();renderProperties();renderExplorer();
 }
@@ -281,6 +286,7 @@ function onPropertyInput(e){
 }
 function setVisualMode(mode){
   visualMode=mode;
+  if(mode==="ui"){selectedId=null;updateSelection();}else{selectedUIId=null;}
   $("#visualSceneTools").hidden=mode!=="scene";
   $("#visualUITools").hidden=mode!=="ui";
   $("#visualSceneStage").hidden=mode!=="scene";
@@ -298,7 +304,7 @@ function setView(view){
   if(isVisual)resizeRenderer();
 }
 function projectOpen(event){
-  const d=event.detail||{};projectId=d.id||"";readOnly=!!d.readOnly;
+  const d=event.detail||{};lastProjectDetail=d;projectId=d.id||"";readOnly=!!d.readOnly;
   selectedId=null;selectedUIId=null;
   const hasSaved=loadStored();
   if(!hasSaved){if(d.isStarter)defaultScene();else{objects=[];uiItems=[];}}
@@ -385,10 +391,10 @@ async function boot(){
   try{THREE=await import("https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js");}
   catch(error){status("The visual editor could not load Three.js. Check your connection and refresh.");return;}
   setup();
-  if(projectId)projectOpen({detail:{id:projectId,mode:"3d",readOnly,isStarter:false}});
+  if(lastProjectDetail)projectOpen({detail:lastProjectDetail});
 }
 window.addEventListener("av-studio-project-open",projectOpen);
 window.addEventListener("av-studio-project-close",projectClose);
-document.addEventListener("keydown",e=>{if(e.key==="Delete"&&!$("#studioVisualEditor").hidden)deleteSelected();});
+document.addEventListener("keydown",e=>{const tag=e.target?.tagName?.toLowerCase();if(e.key==="Delete"&&!$("#studioVisualEditor").hidden&&!["input","textarea"].includes(tag)&&!e.target?.isContentEditable)deleteSelected();});
 boot();
 })();
