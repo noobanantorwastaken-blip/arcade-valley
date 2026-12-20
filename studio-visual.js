@@ -781,7 +781,7 @@ function setup(){
   scene.add(grid);
   raycaster=new THREE.Raycaster();
   transformGizmo=new TransformControls(camera,renderer.domElement);
-  scene.add(transformGizmo.getHelper());
+  scene.add(transformGizmo);
   transformGizmo.addEventListener("objectChange",()=>{
     const object=currentObject();
     if(!object?._group)return;
@@ -792,8 +792,8 @@ function setup(){
     object.sx=object._group.scale.x;object.sy=object._group.scale.y;object.sz=object._group.scale.z;
     outline?.update();renderProperties();
   });
-  transformGizmo.addEventListener("dragging-changed",event=>{
-    if(!event.value){saveStored();pushHistory();renderProperties();}
+  transformGizmo.addEventListener("mouseUp",()=>{
+    saveStored();pushHistory();renderProperties();
   });
   cameraTarget=new THREE.Vector3(0,.8,0);
   updateCamera();resizeRenderer();
@@ -906,6 +906,7 @@ window.addEventListener("av-studio-project-open",projectOpen);
 window.addEventListener("av-studio-project-close",projectClose);
 window.addEventListener("beforeunload",()=>{
   physics?.stop();
+  transformGizmo?.dispose();
   cancelAnimationFrame(animationFrame);
 });
 boot();
