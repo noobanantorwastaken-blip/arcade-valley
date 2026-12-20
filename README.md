@@ -31,7 +31,7 @@ If the SQL has not been run or anonymous sign-ins are disabled, Studio still wor
 ## Cloudflare Pages
 - Framework preset: **None**
 - Build command: leave blank
-- Build output directory: `/` (repository root)
+- Build output directory: `.` (repository root)
 
 Pushes to the connected GitHub branch trigger new deployments.
 
