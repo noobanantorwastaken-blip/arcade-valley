@@ -224,6 +224,7 @@ function showEditor(project,readOnly=false) {
   $("#studioPreviewPlaceholder").innerHTML="<span>▶</span><b>Your game will appear here.</b><small>Press Run to bring your scene to life.</small>";
   frame.onload=()=>{state.frameReady=true;$("#studioOutput").textContent="Preview ready. Press Run to start.";if(state.pendingRun){state.pendingRun=false;runCurrent()}};
   frame.srcdoc=runnerDocument(project.mode);
+  window.dispatchEvent(new CustomEvent("av-studio-project-open",{detail:{id:project.id,mode:project.mode,readOnly,isStarter:project.mode==="3d"&&project.code===starters["3d"]}}));
   clearTimeout(state.saveTimer);
   if(activeTabIsStudio())window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -232,6 +233,7 @@ function showDashboard() {
   clearTimeout(state.saveTimer);
   if(state.current&&!state.readOnly)saveCurrent(false);
   state.current=null;state.readOnly=false;
+  window.dispatchEvent(new CustomEvent("av-studio-project-close"));
   $("#studioEditor").hidden=true;$("#studioDashboard").hidden=false;
   renderProjects();loadCommunity();
 }
@@ -457,6 +459,19 @@ function init() {
   // A small set of examples keeps the creation screen useful even before cloud setup.
   renderProjects();
 }
-window.ArcadeValleyStudio={openNewProject,createFromForm,showEditor,runCurrent,saveCurrent};
+function applyVisualCode(code) {
+  if(!state.current || state.current.mode!=="3d" || state.readOnly)return false;
+  const area=$("#studioCode");
+  const startMarker="// --- ARCADE VALLEY VISUAL SCENE: START ---";
+  const endMarker="// --- ARCADE VALLEY VISUAL SCENE: END ---";
+  const start=area.value.indexOf(startMarker),end=area.value.indexOf(endMarker);
+  if(area.value.trim()===starters["3d"].trim()) area.value=code;
+  else if(start>=0&&end>=start) area.value=area.value.slice(0,start)+code+area.value.slice(end+endMarker.length);
+  else area.value=area.value.replace(/\\s*$/,"")+"\\n\\n"+code;
+  updateLineCount();
+  debounceSave();
+  return true;
+}
+window.ArcadeValleyStudio={openNewProject,createFromForm,showEditor,runCurrent,saveCurrent,applyVisualCode};
 init();
 })();
