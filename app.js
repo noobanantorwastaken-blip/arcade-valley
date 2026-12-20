@@ -34,6 +34,7 @@ const achievements=[
  {id:"memory",icon:"🧩",name:"Mind Palace",desc:"Find every pair in Memory Match.",test:()=>state.bests.memory>0}
 ];
 let activePage="home",activeFilter="all",activeGame=null,selectedAvatar=state.profile.avatar||"🎮",gameCleanup=null,toastTimer=null;
+function playBeep(freq=520,duration=.055){if(!state.sound)return;try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;const ctx=playBeep.ctx||(playBeep.ctx=new Ctx());if(ctx.state==="suspended")ctx.resume();const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sine";osc.frequency.value=freq;gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.045,ctx.currentTime+.012);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+duration);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+duration)}catch{}}
 function toast(message){const el=$("#toast");if(!el)return;el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2600)}
 function levelInfo(){const level=Math.floor(state.xp/250)+1;return {level,into:state.xp%250,remaining:250-(state.xp%250),percent:(state.xp%250)/250*100}}
 function gameById(id){return games.find(g=>g.id===id)}
@@ -76,8 +77,8 @@ function showPage(page){if(!$("#page-"+page))return;activePage=page;$$(".page").
 function cleanupGame(){if(gameCleanup){gameCleanup();gameCleanup=null}activeGame=null}
 function closeGame(){cleanupGame();$("#gameModal").hidden=true}
 function modalStart(g){return `<div class="game-start-screen"><div class="game-start-art">${g.art}</div><h3>Ready, ${safeText(state.profile.name)}?</h3><p>${g.desc} Your best score is ${bestFor(g.id)?scoreLabel(g.id,bestFor(g.id)):"waiting to be set"}.</p><button class="primary-button" id="startGame">Start playing <span>→</span></button></div>`}
-function openGame(id){const g=gameById(id);if(!g)return;cleanupGame();activeGame=id;$("#gameTitle").textContent=g.name;$("#gameCategory").textContent=g.category;$("#gameBest").textContent=bestFor(id)?scoreLabel(id,bestFor(id)):"—";$("#gameReward").textContent=g.reward;$("#gameMount").innerHTML=modalStart(g);$("#gameModal").hidden=false;$("#startGame").addEventListener("click",()=>startGame(id));}
-function startGame(id){const mount=$("#gameMount");if(id==="memory")startMemory(mount);if(id==="reaction")startReaction(mount);if(id==="tap")startTap(mount);if(id==="snake")startSnake(mount)}
+function openGame(id){const g=gameById(id);if(!g)return;playBeep(470);cleanupGame();activeGame=id;$("#gameTitle").textContent=g.name;$("#gameCategory").textContent=g.category;$("#gameBest").textContent=bestFor(id)?scoreLabel(id,bestFor(id)):"—";$("#gameReward").textContent=g.reward;$("#gameMount").innerHTML=modalStart(g);$("#gameModal").hidden=false;$("#startGame").addEventListener("click",()=>{playBeep(650);startGame(id)});}
+function startGame(id){if(gameCleanup){gameCleanup();gameCleanup=null}activeGame=id;const mount=$("#gameMount");if(id==="memory")startMemory(mount);if(id==="reaction")startReaction(mount);if(id==="tap")startTap(mount);if(id==="snake")startSnake(mount)}
 function gameOverPanel(title,subtitle,score,id,xp){const mount=$("#gameMount");mount.innerHTML=`<div class="game-start-screen"><div class="game-start-art">🏆</div><h3>${title}</h3><p>${subtitle}</p><div class="game-hud"><div><small>YOUR SCORE</small><strong>${scoreLabel(id,score)}</strong></div><div><small>XP EARNED</small><strong>+${xp} XP</strong></div></div><button class="primary-button" id="playAgain">Play again <span>↻</span></button></div>`;$("#playAgain").addEventListener("click",()=>startGame(id))}
 function startMemory(mount){
  const icons=["🍒","🍋","🍇","🍉","🍊","🥝"];let deck=[...icons,...icons].sort(()=>Math.random()-.5),opened=[],matched=0,moves=0,locked=false,done=false;
@@ -135,7 +136,7 @@ function initEvents(){
  $("#profileForm").addEventListener("submit",e=>{e.preventDefault();const name=$("#playerName").value.trim();if(name.length<2)return;state.profile={name:name.slice(0,18),avatar:selectedAvatar};save();renderAll();$("#profileModal").hidden=true;toast("Player card saved. Looking good!")});
  $("#gameSearch").addEventListener("input",renderGames);
  $$(".filter-chip").forEach(b=>b.addEventListener("click",()=>{activeFilter=b.dataset.filter;$$(".filter-chip").forEach(x=>x.classList.toggle("active",x===b));renderGames()}));
- $("#soundToggle").addEventListener("click",()=>{state.sound=!state.sound;$("#soundToggle").classList.toggle("muted",!state.sound);$("#soundToggle").setAttribute("aria-label",state.sound?"Mute sound":"Enable sound");save();toast(state.sound?"Sound preference on":"Sound preference off")});
+ $("#soundToggle").addEventListener("click",()=>{state.sound=!state.sound;$("#soundToggle").classList.toggle("muted",!state.sound);$("#soundToggle").setAttribute("aria-label",state.sound?"Mute sound":"Enable sound");save();if(state.sound)playBeep(740);toast(state.sound?"Sound on":"Sound off")});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("#gameModal").hidden)closeGame();if(!$("#profileModal").hidden)$("#profileModal").hidden=true}});
 }
 function init(){initEvents();renderAll();$("#soundToggle").classList.toggle("muted",!state.sound);$("#dailyDate").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});if(!localStorage.getItem(STORAGE_KEY)){save()} }
