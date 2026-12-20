@@ -6,7 +6,7 @@ const STORE_KEY = "av_visual_builder_v1";
 let THREE = null, scene = null, camera = null, renderer = null, grid = null;
 let projectId = "", readOnly = false, visualMode = "scene", transformMode = "move", lastProjectDetail = null;
 let objects = [], uiItems = [], selectedId = null, selectedUIId = null, outline = null;
-let yaw = .72, pitch = .48, cameraDistance = 14;
+let yaw = .72, pitch = .48, cameraDistance = 14, cameraTarget = null;
 let raycaster, pointer = null, dragState = null, orbitState = null;
 let lastFrame = 0, animationFrame = 0;
 
@@ -131,19 +131,20 @@ function selectObject(id){
 function deleteSelected(){
   if(readOnly)return;
   if(visualMode==="ui"){
-    uiItems=uiItems.filter(o=>o.id!==selectedUIId);selectedUIId=null;renderUI();renderProperties();saveStored();return;
+    uiItems=uiItems.filter(o=>o.id!==selectedUIId);selectedUIId=null;renderUI();renderExplorer();renderProperties();saveStored();return;
   }
   if(!selectedId)return;
   objects=objects.filter(o=>o.id!==selectedId);selectedId=null;rebuildScene();saveStored();status("Object deleted.");
 }
 function updateCamera(){
   const cp=Math.cos(pitch);
+  if(!cameraTarget)cameraTarget=new THREE.Vector3(0,.8,0);
   camera.position.set(
-    Math.sin(yaw)*cp*cameraDistance,
-    1+Math.sin(pitch)*cameraDistance,
-    Math.cos(yaw)*cp*cameraDistance
+    cameraTarget.x+Math.sin(yaw)*cp*cameraDistance,
+    cameraTarget.y+Math.sin(pitch)*cameraDistance,
+    cameraTarget.z+Math.cos(yaw)*cp*cameraDistance
   );
-  camera.lookAt(0,0.8,0);
+  camera.lookAt(cameraTarget);
 }
 function resizeRenderer(){
   const canvas=$("#studioBuilderCanvas"),wrap=$("#visualSceneStage");
@@ -216,13 +217,13 @@ function frameAll(){
   for(const o of objects)if(o._group)box.expandByObject(o._group);
   const size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
   cameraDistance=Math.max(7,Math.min(35,Math.max(size.x,size.y,size.z)*1.8));
-  camera.lookAt(center);updateCamera();
+  cameraTarget.copy(center);updateCamera();
 }
 function addUI(type){
   if(readOnly)return;
   const count=uiItems.filter(x=>x.type===type).length+1;
   uiItems.push({id:uid(),type,name:type[0].toUpperCase()+type.slice(1)+" "+count,text:type==="text"?"SCORE 000":type==="button"?"PLAY GAME":"",x:6+(uiItems.length%3)*8,y:8+(uiItems.length%4)*10,w:type==="panel"?34:type==="button"?22:28,h:type==="panel"?22:type==="button"?9:8,color:"#ffffff",background:type==="button"?"#8a5cff":type==="panel"?"#172033cc":"#00000000",fontSize:type==="text"?22:16});
-  selectedUIId=uiItems[uiItems.length-1].id;renderUI();renderProperties();saveStored();status("UI element added.");
+  selectedUIId=uiItems[uiItems.length-1].id;selectedId=null;updateSelection();renderUI();renderExplorer();renderProperties();saveStored();status("UI element added.");
 }
 function renderUI(){
   const stage=$("#studioUIArtboard");if(!stage)return;
@@ -263,7 +264,7 @@ function renderUIProperties(){
     '<div class="visual-property-group-title">LAYOUT · PERCENT</div><div class="visual-property-grid">'+propertyField("X","x",o.x)+propertyField("Y","y",o.y)+propertyField("WIDTH","w",o.w)+propertyField("HEIGHT","h",o.h)+'</div>'+
     '<div class="visual-property-group-title">STYLE</div>'+propertyField("TEXT SIZE","fontSize",o.fontSize)+
     '<div class="visual-property-grid">'+propertyField("TEXT COLOUR","color",o.color,"color")+propertyField("BACKGROUND","background",o.background,"text")+'</div>';
-  wrap.querySelectorAll("[data-vprop]").forEach(input=>input.dataset.uiprop=input.dataset.vprop);
+  wrap.querySelectorAll("[data-vprop]").forEach(input=>{input.dataset.uiprop=input.dataset.vprop;input.removeAttribute("data-vprop");});
 }
 function onPropertyInput(e){
   const input=e.target;
@@ -294,7 +295,7 @@ function setVisualMode(mode){
   $("#visualStageTitle").textContent=mode==="scene"?"3D SCENE":"GAME UI";
   $("#visualStageHint").textContent=mode==="scene"?"CLICK AN OBJECT TO SELECT":"DRAG ELEMENTS TO POSITION";
   $$("#studioVisualEditor [data-visual-mode]").forEach(b=>b.classList.toggle("active",b.dataset.visualMode===mode));
-  renderProperties();if(mode==="ui")renderUI();
+  renderExplorer();renderProperties();if(mode==="ui")renderUI();
 }
 function setView(view){
   const isVisual=view==="visual";
@@ -305,7 +306,7 @@ function setView(view){
 }
 function projectOpen(event){
   const d=event.detail||{};lastProjectDetail=d;projectId=d.id||"";readOnly=!!d.readOnly;
-  selectedId=null;selectedUIId=null;
+  selectedId=null;selectedUIId=null;cameraDistance=14;cameraTarget=new THREE.Vector3(0,.8,0);yaw=.72;pitch=.48;
   const hasSaved=loadStored();
   if(!hasSaved){if(d.isStarter)defaultScene();else{objects=[];uiItems=[];}}
   if(renderer)rebuildScene();
@@ -359,7 +360,7 @@ function setup(){
   scene.add(new THREE.HemisphereLight(0xeaf3ff,0x526078,2.1));
   const keyLight=new THREE.DirectionalLight(0xffffff,2.1);keyLight.position.set(8,14,10);keyLight.castShadow=true;scene.add(keyLight);
   grid=new THREE.GridHelper(80,80,0x66708f,0x333b51);grid.position.y=-.04;scene.add(grid);
-  raycaster=new THREE.Raycaster();updateCamera();resizeRenderer();
+  raycaster=new THREE.Raycaster();cameraTarget=new THREE.Vector3(0,.8,0);updateCamera();resizeRenderer();
   const ro=new ResizeObserver(resizeRenderer);ro.observe($("#visualSceneStage"));
   canvas.addEventListener("contextmenu",e=>e.preventDefault());
   canvas.addEventListener("pointerdown",pointerDown);
