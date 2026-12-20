@@ -75,6 +75,14 @@
 
       <div class="section-heading"><div><div class="eyebrow">PICK YOUR PLAYGROUND</div><h2>Featured games <span class="heading-spark">✦</span></h2><p>Four ways to procrastinate productively.</p></div><button class="view-all" data-page-link="games">View all games <span>→</span></button></div>
       <div class="game-grid" id="homeGameGrid"></div>
+      <section class="av-library-section" id="homeMyGamesSection" hidden>
+        <div class="section-heading"><div><div class="eyebrow">BUILT IN STUDIO</div><h2>Your creations</h2><p>Your games appear here as soon as you create them.</p></div></div>
+        <div class="game-grid av-created-grid" id="homeMyGamesGrid"></div>
+      </section>
+      <section class="av-library-section" id="homeCommunitySection" hidden>
+        <div class="section-heading"><div><div class="eyebrow">MADE BY THE COMMUNITY</div><h2>Player creations</h2><p>Games published by Arcade Valley creators.</p></div></div>
+        <div class="game-grid av-created-grid" id="homeCommunityGrid"></div>
+      </section>
 
       <div class="home-lower">
         <section class="panel daily-panel">
@@ -94,6 +102,14 @@
       <div class="page-title-row"><div><div class="eyebrow">CHOOSE YOUR CHALLENGE</div><h1>The arcade</h1><p>Pick a game, warm up those fingers, and make a new record.</p></div><div class="game-search"><span>⌕</span><input id="gameSearch" type="search" placeholder="Find a game..." aria-label="Find a game"></div></div>
       <div class="filter-row"><button class="filter-chip active" data-filter="all">All games <b>4</b></button><button class="filter-chip" data-filter="quick">Quick play</button><button class="filter-chip" data-filter="skill">Skill</button><button class="filter-chip" data-filter="puzzle">Puzzle</button></div>
       <div class="game-grid all-games-grid" id="allGameGrid"></div>
+      <section class="av-library-section" id="gamesMyGamesSection" hidden>
+        <div class="section-heading"><div><div class="eyebrow">BUILT IN STUDIO</div><h2>Your creations</h2><p>Your games appear here as soon as you create them.</p></div></div>
+        <div class="game-grid av-created-grid" id="gamesMyGamesGrid"></div>
+      </section>
+      <section class="av-library-section" id="gamesCommunitySection" hidden>
+        <div class="section-heading"><div><div class="eyebrow">MADE BY THE COMMUNITY</div><h2>Player creations</h2><p>Games published by Arcade Valley creators.</p></div></div>
+        <div class="game-grid av-created-grid" id="gamesCommunityGrid"></div>
+      </section>
     </section>
 
     <section class="page" id="page-challenges">
@@ -254,5 +270,6 @@
   <script src="/app.js" defer></script>
   <script src="/studio.js" defer></script>
   <script src="/studio-visual.js" defer></script>
+  <script src="/game-links.js" defer></script>
 </body>
 </html>
