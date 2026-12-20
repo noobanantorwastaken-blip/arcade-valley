@@ -74,7 +74,7 @@ function readLocal() {
   catch { return []; }
 }
 function writeLocal() {
-  try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state.projects)); }
+  try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state.projects)); window.dispatchEvent(new Event("av-projects-changed")); }
   catch { setStatus("This browser could not save your projects.", "error"); }
 }
 function setStatus(message, kind="") {
@@ -369,7 +369,7 @@ async function togglePublish() {
   if(!state.cloud){p.is_public=false;writeLocal();studioToast("Connect cloud saves first to publish games.");setStatus("Saved on this device","local");return}
   setStatus("Publishing…");
   const ok=await cloudSave(p);
-  if(ok){$("#studioPublish").textContent=p.is_public?"Unpublish":"Publish";setStatus(p.is_public?"Published to the community":"Removed from the community","online");studioToast(p.is_public?"Your game is published!":"Your game is unpublished.");loadCommunity()}
+  if(ok){window.dispatchEvent(new Event("av-projects-changed"));$("#studioPublish").textContent=p.is_public?"Unpublish":"Publish";setStatus(p.is_public?"Published to the community":"Removed from the community","online");studioToast(p.is_public?"Your game is published!":"Your game is unpublished.");loadCommunity()}
 }
 function deleteProject(id) {
   const p=state.projects.find(x=>x.id===id);if(!p)return;
