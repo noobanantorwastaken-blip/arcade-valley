@@ -115,10 +115,10 @@
 
     <section class="page" id="page-studio">
       <div id="studioDashboard">
-        <div class="studio-hero-row"><div><div class="eyebrow">YOUR GAME CREATION SPACE</div><h1>Studio <span>✦</span></h1><p>Make a little game of your own. Start with a template, change the code, and press Run.</p></div><button class="primary-button" id="newStudioProject" type="button">Create a game <span>＋</span></button></div>
+        <div class="studio-hero-row"><div><div class="eyebrow">YOUR GAME CREATION SPACE</div><h1>Studio <span>✦</span></h1><p>Make a little game of your own. Start with a template, change the code, and press Run.</p></div><button class="primary-button" id="newStudioProject" type="button" onclick="document.getElementById('newProjectModal').hidden=false">Create a game <span>＋</span></button></div>
         <div class="studio-welcome-card"><div class="studio-welcome-icon">🛠️</div><div><strong>Made for making, not menu hunting.</strong><p>Choose 2D or 3D. You get a working starter game, a live preview and a simple JavaScript editor.</p></div><span class="studio-welcome-art">▱</span></div>
         <div class="studio-section-heading"><div><div class="eyebrow">YOUR WORKSPACE</div><h2>My projects</h2></div><span class="studio-small-count" id="studioProjectCount">0 projects</span></div>
-        <div class="studio-project-grid" id="studioProjectGrid"><div class="studio-empty"><span>🎮</span><strong>Your first game starts here.</strong><p>Create a 2D or 3D project. Your work saves as you go.</p><button class="primary-button" id="emptyStudioCreate" type="button">Create your first game <span>→</span></button></div></div>
+        <div class="studio-project-grid" id="studioProjectGrid"><div class="studio-empty"><span>🎮</span><strong>Your first game starts here.</strong><p>Create a 2D or 3D project. Your work saves as you go.</p><button class="primary-button" id="emptyStudioCreate" type="button" onclick="document.getElementById('newProjectModal').hidden=false">Create your first game <span>→</span></button></div></div>
         <div class="studio-section-heading community-heading"><div><div class="eyebrow">MADE BY PLAYERS</div><h2>Community games</h2></div><span class="studio-small-count">Published projects</span></div>
         <div class="studio-community-grid" id="studioCommunityGrid"><div class="studio-muted-card">Community creations will show here when creators publish their games.</div></div>
         <div class="studio-cloud-status" id="studioCloudStatus"><span class="cloud-dot"></span><span>Checking save status…</span></div>
@@ -179,7 +179,7 @@
   </div>
   <div class="modal-backdrop" id="themesModal" hidden><section class="themes-modal" role="dialog" aria-modal="true" aria-labelledby="themesTitle"><div class="themes-modal-head"><div><div class="eyebrow">MAKE THE ARCADE YOURS</div><h2 id="themesTitle">Unlockable themes</h2><p>Play games, level up, and unlock new colour worlds.</p></div><button class="close-button" id="closeThemes" aria-label="Close themes">×</button></div><div class="theme-choice-grid" id="themeChoices"></div></section></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script id="supabase-js" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script id="supabase-js" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="/app.js" defer></script>
   <script src="/studio.js" defer></script>
 </body>
