@@ -119,8 +119,10 @@ function setView(view){
   if(isVisual)resizeRenderer();
 }
 function projectOpen(event){
-  const d=event.detail||{};lastProjectDetail=d;projectId=d.id||"";readOnly=!!d.readOnly;
-  stopPhysics(false);selectedId=null;selectedUIId=null;cameraDistance=14;cameraTarget=new THREE.Vector3(0,.8,0);yaw=.72;pitch=.48;
+  const d=event.detail||{};lastProjectDetail=d;
+  if(!engineReady)return;
+  projectId=d.id||"";readOnly=!!d.readOnly;
+  stopPhysics(true);selectedId=null;selectedUIId=null;cameraDistance=14;cameraTarget=new THREE.Vector3(0,.8,0);yaw=.72;pitch=.48;
   const hasSaved=loadStored();
   if(!hasSaved){if(d.isStarter)defaultScene();else{model=new DataModel();objects=[];uiItems=[];}}
   objects=allObjects();
@@ -135,39 +137,55 @@ function projectOpen(event){
   status(readOnly?"Read-only community project.":"Ready. Build with objects, organise them in Workspace, and save a .webplace file.");
   if(!hasSaved&&d.isStarter)saveStored();
 }
-function projectClose(){stopPhysics(false);projectId="";readOnly=false;setView("code");}
+function projectClose(){stopPhysics(true);projectId="";readOnly=false;lastProjectDetail=null;setView("code");}
 function applyToCode(){
   if(readOnly){status("Remix this project before editing it.");return;}
   const lines=["// --- ARCADE VALLEY VISUAL SCENE: START ---",'arcade.setBackground("#111827");'];
-  const serializable=allObjects();
-  serializable.forEach((o,i)=>{
-    const n="avVisual"+(i+1),num=v=>Number(v||0).toFixed(3);
-    if(o.type==="cube")lines.push("const "+n+" = arcade.addBox("+[num(o.x),num(o.y),num(o.z),JSON.stringify(o.color),"1"].join(", ")+");");
-    else if(o.type==="sphere")lines.push("const "+n+" = arcade.addSphere("+[num(o.x),num(o.y),num(o.z),JSON.stringify(o.color),".55"].join(", ")+");");
-    else if(o.type==="ground")lines.push("const "+n+" = arcade.addGround("+JSON.stringify(o.color)+");");
-    else if(o.type==="light")lines.push("const "+n+" = arcade.addLight("+JSON.stringify(o.color)+", "+(Number(o.intensity)||1.7)+");");
-    else if(o.type==="cylinder")lines.push("const "+n+" = new arcade.THREE.Mesh(new arcade.THREE.CylinderGeometry(.5,.5,1,24),new arcade.THREE.MeshStandardMaterial({color:"+JSON.stringify(o.color)+"}));arcade.scene.add("+n+");");
-    else if(o.type==="group")lines.push("const "+n+" = new arcade.THREE.Group();arcade.scene.add("+n+");");
-    else if(o.type==="model"&&o.assetBase64){
-      lines.push('import("https://esm.sh/three@0.160.1/examples/jsm/loaders/GLTFLoader.js?deps=three@0.160.1").then(({GLTFLoader})=>{const bytes=Uint8Array.from(atob('+JSON.stringify(o.assetBase64)+'),c=>c.charCodeAt(0)).buffer;new GLTFLoader().parse(bytes,"",g=>{const m=g.scene;m.position.set('+[num(o.x),num(o.y),num(o.z)].join(",")+');m.rotation.set('+[num(o.rx),num(o.ry),num(o.rz)].join(",")+');m.scale.set('+[num(o.sx),num(o.sy),num(o.sz)].join(",")+');arcade.scene.add(m);});});');
+  const names=new Map();
+  const number=value=>Number(value||0).toFixed(3);
+  allObjects().forEach((o,index)=>{
+    const variable="avVisual"+(index+1);
+    names.set(o.id,variable);
+    const parent=o.parent&&o.parent!==model.root?names.get(o.parent.id):"arcade.scene";
+    const attach=expression=>{if(parent!=="arcade.scene")lines.push("arcade.scene.remove("+variable+");"+parent+".add("+variable+");");};
+    if(o.type==="group"){
+      lines.push("const "+variable+"=new arcade.THREE.Group();arcade.scene.add("+variable+");");
+    }else if(o.type==="cube"){
+      lines.push("const "+variable+"=arcade.addBox("+[number(o.x),number(o.y),number(o.z),JSON.stringify(o.color),"1"].join(",")+");");
+      attach();
+    }else if(o.type==="sphere"){
+      lines.push("const "+variable+"=arcade.addSphere("+[number(o.x),number(o.y),number(o.z),JSON.stringify(o.color),".55"].join(",")+");");
+      attach();
+    }else if(o.type==="ground"){
+      lines.push("const "+variable+"=arcade.addGround("+JSON.stringify(o.color)+");");
+      attach();
+    }else if(o.type==="light"){
+      lines.push("const "+variable+"=arcade.addLight("+JSON.stringify(o.color)+","+(Number(o.intensity)||1.7)+");");
+      attach();
+    }else if(o.type==="cylinder"){
+      lines.push("const "+variable+"=new arcade.THREE.Mesh(new arcade.THREE.CylinderGeometry(.5,.5,1,24),new arcade.THREE.MeshStandardMaterial({color:"+JSON.stringify(o.color)+"}));arcade.scene.add("+variable+");");
+      attach();
+    }else if(o.type==="model"&&o.assetBase64){
+      lines.push("const "+variable+"=new arcade.THREE.Group();arcade.scene.add("+variable+");");
+      attach();
+      lines.push('import("https://esm.sh/three@0.160.1/examples/jsm/loaders/GLTFLoader.js?deps=three@0.160.1").then(({GLTFLoader})=>{const bytes=Uint8Array.from(atob('+JSON.stringify(o.assetBase64)+'),c=>c.charCodeAt(0)).buffer;new GLTFLoader().parse(bytes,"",g=>'+variable+'.add(g.scene));});');
+    }else{
       return;
     }
-    if(o.type!=="group"){
-      lines.push(n+".position.set("+[num(o.x),num(o.y),num(o.z)].join(", ")+");");
-      lines.push(n+".rotation.set("+[num(o.rx),num(o.ry),num(o.rz)].map(v=>"("+v+"*Math.PI/180)").join(", ")+");");
-      lines.push(n+".scale.set("+[num(o.sx),num(o.sy),num(o.sz)].join(", ")+");");
-    }
+    lines.push(variable+".position.set("+[number(o.x),number(o.y),number(o.z)].join(",")+");");
+    lines.push(variable+".rotation.set("+[number(o.rx),number(o.ry),number(o.rz)].map(v=>"("+v+"*Math.PI/180)").join(",")+");");
+    lines.push(variable+".scale.set("+[number(o.sx),number(o.sy),number(o.sz)].join(",")+");");
   });
   if(uiItems.length){
-    lines.push('const avUIRoot = document.createElement("div");Object.assign(avUIRoot.style,{position:"absolute",inset:"0",zIndex:20,pointerEvents:"none",fontFamily:"system-ui,sans-serif"});document.body.appendChild(avUIRoot);');
+    lines.push('const avUIRoot=document.createElement("div");Object.assign(avUIRoot.style,{position:"absolute",inset:"0",zIndex:20,pointerEvents:"none",fontFamily:"system-ui,sans-serif"});document.body.appendChild(avUIRoot);');
     uiItems.forEach((o,i)=>{
       const n="avUI"+(i+1),tag=o.type==="button"?"button":"div";
       lines.push("const "+n+"=document.createElement("+JSON.stringify(tag)+");"+n+".textContent="+JSON.stringify(o.text||o.name)+";");
-      lines.push('Object.assign('+n+'.style,{position:"absolute",left:'+JSON.stringify(o.x+"%")+',top:'+JSON.stringify(o.y+"%")+',width:'+JSON.stringify(o.w+"%")+',height:'+JSON.stringify(o.h+"%")+',display:"flex",alignItems:"center",justifyContent:"center",boxSizing:"border-box",padding:"6px 10px",border:"1px solid #ffffff35",borderRadius:"9px",color:'+JSON.stringify(o.color)+',background:'+JSON.stringify(o.background)+',fontSize:'+JSON.stringify(o.fontSize+"px")+',fontWeight:"700",pointerEvents:'+JSON.stringify(o.type==="button"?"auto":"none")+'});'+n+'.style.cursor='+JSON.stringify(o.type==="button"?"pointer":"default")+';avUIRoot.appendChild('+n+');');
+      lines.push('Object.assign('+n+'.style,{position:"absolute",left:'+JSON.stringify(o.x+"%")+',top:'+JSON.stringify(o.y+"%")+',width:'+JSON.stringify(o.w+"%")+',height:'+JSON.stringify(o.h+"%")+',display:"flex",alignItems:"center",justifyContent:"center",boxSizing:"border-box",padding:"6px 10px",border:"1px solid #ffffff35",borderRadius:"9px",color:'+JSON.stringify(o.color)+',background:'+JSON.stringify(o.background)+',fontSize:'+JSON.stringify(o.fontSize+"px")+',fontWeight:"700",pointerEvents:'+JSON.stringify(o.type==="button"?"auto":"none")+'});avUIRoot.appendChild('+n+');');
     });
   }
   lines.push("// --- ARCADE VALLEY VISUAL SCENE: END ---");
-  const ok=window.ArcadeValleyStudio?.applyVisualCode(lines.join("\n"));
+  const ok=window.ArcadeValleyStudio?.applyVisualCode(lines.join("\\n"));
   if(ok)status("Scene and UI code added to game.js. Switch to Code editor, then press Run.");
   else status("Could not apply the visual scene. Open an editable 3D project first.");
 }
@@ -251,9 +269,11 @@ async function boot(){
   }catch(error){status("Engine modules could not load: "+error.message);return;}
   setup();
   physics=new PhysicsBridge(positions=>{
+    if(!playing)return;
     for(const p of positions){const o=model?.find(p.id);if(o){o.y=p.y;applyTransform(o,o._group);}}
     outline?.update();
   });
+  engineReady=true;
   if(lastProjectDetail)projectOpen({detail:lastProjectDetail});
 }
 window.addEventListener("av-studio-project-open",projectOpen);
