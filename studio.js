@@ -107,11 +107,15 @@ function renderProjects() {
   if(community) community.innerHTML=state.community.length?state.community.map(p=>projectCard(p,true)).join(""):'<div class="studio-muted-card">No community games have been published yet. Publish a project to share it here.</div>';
 }
 function openNewProject() {
-  $("#newProjectName").value="My first game";
+  const modal=$("#newProjectModal");
+  const name=$("#newProjectName");
+  if(!modal||!name){studioToast("The new project window could not load. Refresh the page and try again.");return}
+  name.value="My first game";
   state.selectedMode="2d";
-  $$("[data-project-mode]").forEach(b=>b.classList.toggle("selected",b.dataset.projectMode==="2d"));
-  $("#newProjectModal").hidden=false;
-  $("#newProjectName").focus();
+  $("[data-project-mode]").forEach(b=>b.classList.toggle("selected",b.dataset.projectMode==="2d"));
+  modal.hidden=false;
+  modal.setAttribute("aria-hidden","false");
+  requestAnimationFrame(()=>name.focus());
 }
 function makeProject(name,mode,code) {
   const now=new Date().toISOString();
@@ -350,7 +354,13 @@ function deleteProject(id) {
   renderProjects();studioToast("Project deleted.");
 }
 function bindEvents() {
-  $("#newStudioProject").addEventListener("click",openNewProject);
+  // Delegate this action from the document so it still works after the project list rerenders.
+  document.addEventListener("click",event=>{
+    const createButton=event.target.closest("#newStudioProject, #emptyStudioCreate");
+    if(!createButton)return;
+    event.preventDefault();
+    openNewProject();
+  },true);
   $("#closeNewProject").addEventListener("click",()=>$("#newProjectModal").hidden=true);
   $("#newProjectModal").addEventListener("click",e=>{if(e.target.id==="newProjectModal")$("#newProjectModal").hidden=true});
   $("#newProjectForm").addEventListener("submit",createFromForm);
@@ -358,7 +368,7 @@ function bindEvents() {
   $("#studioProjectGrid").addEventListener("click",e=>{
     const open=e.target.closest("[data-open-project]");if(open){const p=state.projects.find(x=>x.id===open.dataset.openProject);if(p)showEditor(p);return}
     const del=e.target.closest("[data-delete-project]");if(del)deleteProject(del.dataset.deleteProject);
-    if(e.target.closest("#emptyStudioCreate"))openNewProject();
+    
   });
   $("#studioCommunityGrid").addEventListener("click",e=>{const b=e.target.closest("[data-fork-project]");if(!b)return;const p=state.community.find(x=>x.id===b.dataset.forkProject);if(p)showEditor(p,true)});
   $("#studioBack").addEventListener("click",showDashboard);
