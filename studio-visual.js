@@ -11,7 +11,7 @@ let raycaster, pointer = null, dragState = null, orbitState = null;
 let lastFrame = 0, animationFrame = 0;
 
 function uid(){return "obj-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8)}
-function esc(v){return String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;"}[c]))}
+function esc(v){return String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function status(message){const el=$("#visualBuildStatus");if(el)el.textContent=message}
 function loadStored(){
   try{
