@@ -4,6 +4,7 @@ const SUPABASE_URL = "https://azkwgyvtuuaumlhyaycy.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_roIhOvUanSYQFUvOXclwQg_IQ8n1lRX";
 const LOCAL_KEY = "arcade_valley_studio_projects_v1";
 const $ = (s, root=document) => root.querySelector(s);
+  const $$ = (s, root=document) => [...root.querySelectorAll(s)];
 const state = {
   client: null, user: null, cloud: false, projects: [], current: null,
   selectedMode: "2d", frameReady: false, pendingRun: false,
