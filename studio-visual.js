@@ -667,8 +667,9 @@ function projectOpen(event){
   $("#studioViewTabs").hidden=details.mode!=="3d";
   $("#studioVisualEditor").hidden=true;
   $(".studio-workbench").hidden=false;
-  $$("#studioViewTabs [data-studio-view]").forEach(button=>button.classList.toggle("active",button.dataset.studioView==="code"));
-  $$("#studioVisualEditor button[data-visual-add],#studioVisualEditor button[data-visual-transform],#studioVisualEditor button[data-visual-ui-add],#studioVisualEditor input").forEach(button=>button.disabled=readOnly);
+  $("#studioViewTabs [data-studio-view]").forEach(button=>button.classList.toggle("active",button.dataset.studioView===(details.mode==="3d"?"visual":"code")));
+  $("#studioVisualEditor button[data-visual-add],#studioVisualEditor button[data-visual-transform],#studioVisualEditor button[data-visual-ui-add],#studioVisualEditor input").forEach(button=>button.disabled=readOnly);
+  setView(details.mode==="3d"?"visual":"code");
   $("#visualExport").disabled=false;
   $("#visualImport").disabled=readOnly;
   $("#visualImportModel").disabled=readOnly;
