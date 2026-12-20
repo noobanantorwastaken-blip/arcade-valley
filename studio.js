@@ -245,10 +245,10 @@ function addSnippet(type) {
 }
 function runnerDocument(mode, gameCode="") {
   const safeCode=String(gameCode||"").replace(/<\/script/gi,"<\\/script");
-  const common=\`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+  const common=`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
   *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111827;color:#f4f2ff;font:13px system-ui}canvas{display:block;width:100%;height:100%}#hint{position:absolute;bottom:9px;left:11px;color:#a8a3bd;font:10px system-ui;pointer-events:none;background:#10121b88;padding:5px 8px;border-radius:7px}
-  </style></head><body><canvas id="game"></canvas><div id="hint">\${mode==="3d"?"Drag to look around · Scroll to zoom":"Your 2D game preview"}</div>\`;
-  if(mode==="2d") return common+\`<script>
+  </style></head><body><canvas id="game"></canvas><div id="hint">${mode==="3d"?"Drag to look around · Scroll to zoom":"Your 2D game preview"}</div>`;
+  if(mode==="2d") return common+`<script>
   const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
   let bg="#111827",updates=[],clicks=[],last=0,keys={};
   const arcade={width:800,height:480,keys,
@@ -266,14 +266,14 @@ function runnerDocument(mode, gameCode="") {
   addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true});addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false});
   addEventListener("message",e=>{if(e.data?.type==="av-key")keys[String(e.data.key).toLowerCase()]=!!e.data.down});
   try {
-    (function(arcade){\${safeCode}
+    (function(arcade){${safeCode}
     })(arcade);
     parent.postMessage({type:"av-ran"},"*");
   } catch(err) { parent.postMessage({type:"av-error",message:err.message||String(err)},"*"); }
   function frame(now){const dt=Math.min((now-last)/1000||0,.05);last=now;ctx.fillStyle=bg;ctx.fillRect(0,0,canvas.clientWidth,canvas.clientHeight);for(const fn of updates){try{fn(dt)}catch(e){parent.postMessage({type:"av-error",message:e.message||String(e)},"*");updates=[];break}}requestAnimationFrame(frame)}
   requestAnimationFrame(frame);
-  </script></body></html>\`;
-  return common+\`<script type="module">
+  </script></body></html>`;
+  return common+`<script type="module">
   const canvas=document.getElementById("game");
   try {
     const THREE=await import("https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js");
@@ -301,14 +301,14 @@ function runnerDocument(mode, gameCode="") {
     canvas.addEventListener("pointermove",e=>{if(!dragging)return;angle-=(e.clientX-lastX)*.008;elevation=Math.max(-.1,Math.min(1.35,elevation+(e.clientY-lastY)*.006));lastX=e.clientX;lastY=e.clientY;placeCamera()});
     canvas.addEventListener("wheel",e=>{distance=Math.max(3,Math.min(16,distance+e.deltaY*.008));placeCamera()},{passive:true});
     try {
-      (function(arcade){\${safeCode}
+      (function(arcade){${safeCode}
       })(arcade);
       parent.postMessage({type:"av-ran"},"*");
     } catch(err) { parent.postMessage({type:"av-error",message:err.message||String(err)},"*"); }
     function frame(now){const dt=Math.min((now-last)/1000||0,.05);last=now;for(const fn of updates){try{fn(dt)}catch(e){parent.postMessage({type:"av-error",message:e.message||String(e)},"*");updates.length=0;break}}renderer.render(scene,camera);requestAnimationFrame(frame)}
     requestAnimationFrame(frame);
   } catch(error) { parent.postMessage({type:"av-error",message:"Could not start the 3D preview: "+(error.message||String(error))},"*"); }
-  </script></body></html>\`;
+  </script></body></html>`;
 }function studioToast(message) {
   const el=$("#toast");if(!el)return;el.textContent=message;el.classList.add("show");
   clearTimeout(studioToast.timer);studioToast.timer=setTimeout(()=>el.classList.remove("show"),2400);
