@@ -8,13 +8,13 @@ A lightweight browser arcade built with plain HTML, CSS and JavaScript. No build
 - XP, levels, daily quests and achievements.
 - Personal bests and a browser-local score board.
 - Responsive layout for desktop and mobile.
-- Optional small synthesized UI sounds with a mute toggle.
+- Optional small synthesized UI sounds with a mute toggle.\n- Five unlockable colour themes earned through leveling up.
 
 ## Deploy with Cloudflare Pages
 1. Connect this repository to Cloudflare Pages.
 2. Framework preset: **None**.
 3. Build command: leave blank.
-4. Build output directory: `/` (repository root).
+4. Build output directory: `.` (repository root).
 5. Deploy.
 
 Each push to the connected branch will trigger a new deployment.
