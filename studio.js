@@ -53,11 +53,11 @@ arcade.onUpdate((dt) => {
 arcade.log("Welcome to your 3D world!");`
 };
 const snippets = {
-  "2d-player": 'arcade.circle(120, 210, 22, "#a78bfa"); // Player',
-  "2d-platform": 'arcade.rect(70, 260, 220, 18, "#a4e3a2"); // Platform',
-  "2d-coin": 'arcade.circle(230, 170, 11, "#ffcf70"); // Coin',
-  "2d-text": 'arcade.text("My game!", 30, 45, 24, "#ffffff"); // Text',
-  "3d-cube": 'const cube = arcade.addBox(0, 0.7, 0, "#a78bfa", 1); // Cube',
+  "2d-player": 'arcade.onUpdate(() => { arcade.circle(120, 210, 22, "#a78bfa"); }); // Player',
+  "2d-platform": 'arcade.onUpdate(() => { arcade.rect(70, 260, 220, 18, "#a4e3a2"); }); // Platform',
+  "2d-coin": 'arcade.onUpdate(() => { arcade.circle(230, 170, 11, "#ffcf70"); }); // Coin',
+  "2d-text": 'arcade.onUpdate(() => { arcade.text("My game!", 30, 45, 24, "#ffffff"); }); // Text',
+  "3d-cube": 'arcade.addBox(0, 0.7, 0, "#a78bfa", 1); // Cube',
   "3d-sphere": 'arcade.addSphere(1.5, 0.6, 0, "#ffad72", 0.6); // Sphere',
   "3d-ground": 'arcade.addGround("#26334a"); // Ground',
   "3d-light": 'arcade.addLight(0xffffff, 1.4); // Extra light'
