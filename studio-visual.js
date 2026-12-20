@@ -185,7 +185,7 @@ function applyToCode(){
     });
   }
   lines.push("// --- ARCADE VALLEY VISUAL SCENE: END ---");
-  const ok=window.ArcadeValleyStudio?.applyVisualCode(lines.join("\\n"));
+  const ok=window.ArcadeValleyStudio?.applyVisualCode(lines.join("\n"));
   if(ok)status("Scene and UI code added to game.js. Switch to Code editor, then press Run.");
   else status("Could not apply the visual scene. Open an editable 3D project first.");
 }
