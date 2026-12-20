@@ -31,6 +31,7 @@
       <button class="nav-link" data-page="challenges"><span class="nav-icon">✳</span> Daily challenges</button>
       <button class="nav-link" data-page="leaderboard"><span class="nav-icon">♛</span> Leaderboard</button>
       <button class="nav-link" data-page="achievements"><span class="nav-icon">◈</span> Achievements</button>
+      <button class="nav-link studio-nav-link" data-page="studio"><span class="nav-icon">⌘</span> Studio <span class="nav-count">NEW</span></button>
     </nav>
     <div class="sidebar-bottom">
       <div class="side-label">YOUR PLAYER CARD</div>
@@ -112,9 +113,49 @@
       <div class="achievement-grid" id="achievementGrid"></div>
     </section>
 
+    <section class="page" id="page-studio">
+      <div id="studioDashboard">
+        <div class="studio-hero-row"><div><div class="eyebrow">YOUR GAME CREATION SPACE</div><h1>Studio <span>✦</span></h1><p>Make a little game of your own. Start with a template, change the code, and press Run.</p></div><button class="primary-button" id="newStudioProject">Create a game <span>＋</span></button></div>
+        <div class="studio-welcome-card"><div class="studio-welcome-icon">🛠️</div><div><strong>Made for making, not menu hunting.</strong><p>Choose 2D or 3D. You get a working starter game, a live preview and a simple JavaScript editor.</p></div><span class="studio-welcome-art">▱</span></div>
+        <div class="studio-section-heading"><div><div class="eyebrow">YOUR WORKSPACE</div><h2>My projects</h2></div><span class="studio-small-count" id="studioProjectCount">0 projects</span></div>
+        <div class="studio-project-grid" id="studioProjectGrid"><div class="studio-empty"><span>🎮</span><strong>Your first game starts here.</strong><p>Create a 2D or 3D project. Your work saves as you go.</p><button class="primary-button" id="emptyStudioCreate">Create your first game <span>→</span></button></div></div>
+        <div class="studio-section-heading community-heading"><div><div class="eyebrow">MADE BY PLAYERS</div><h2>Community games</h2></div><span class="studio-small-count">Published projects</span></div>
+        <div class="studio-community-grid" id="studioCommunityGrid"><div class="studio-muted-card">Community creations will show here when creators publish their games.</div></div>
+        <div class="studio-cloud-status" id="studioCloudStatus"><span class="cloud-dot"></span><span>Checking save status…</span></div>
+      </div>
+      <div id="studioEditor" hidden>
+        <div class="studio-editor-topbar">
+          <button class="studio-back-button" id="studioBack">← My projects</button>
+          <div class="studio-project-title"><input id="studioProjectName" maxlength="40" aria-label="Project name" value="My first game"><span id="studioModeBadge" class="studio-mode-badge">2D GAME</span></div>
+          <div class="studio-editor-actions"><span class="studio-save-status" id="studioSaveStatus">Saved on this device</span><button class="studio-run-button" id="studioRun">▶ Run</button><button class="studio-save-button" id="studioSave">Save</button><button class="studio-publish-button" id="studioPublish">Publish</button></div>
+        </div>
+        <div class="studio-workbench">
+          <aside class="studio-toolbox">
+            <div class="studio-tool-heading"><span>ADD TO SCENE</span><small>CLICK TO INSERT</small></div>
+            <div id="studio2DTools" class="studio-tool-group"><button data-insert="2d-player"><span>●</span><div><b>Player</b><small>A controllable character</small></div></button><button data-insert="2d-platform"><span>▰</span><div><b>Platform</b><small>A place to stand</small></div></button><button data-insert="2d-coin"><span>◉</span><div><b>Coin</b><small>A shiny collectible</small></div></button><button data-insert="2d-text"><span>T</span><div><b>Text</b><small>A message on screen</small></div></button></div>
+            <div id="studio3DTools" class="studio-tool-group" hidden><button data-insert="3d-cube"><span>◈</span><div><b>Cube</b><small>A solid 3D block</small></div></button><button data-insert="3d-sphere"><span>●</span><div><b>Sphere</b><small>A round object</small></div></button><button data-insert="3d-ground"><span>▱</span><div><b>Ground</b><small>A floor for your world</small></div></button><button data-insert="3d-light"><span>☼</span><div><b>Light</b><small>Brighten the scene</small></div></button></div>
+            <div class="studio-tool-tip"><span>✦</span><p>These buttons add starter code to your script. You can change anything afterwards.</p></div>
+          </aside>
+          <div class="studio-preview-column">
+            <div class="studio-panel-title"><div><span class="preview-live-dot"></span><b>Game preview</b><small>YOUR GAME RUNS HERE</small></div><button class="studio-refresh" id="studioRefresh" title="Refresh preview">↻</button></div>
+            <div class="studio-viewport"><iframe id="studioPreview" title="Your game preview" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe><div class="studio-preview-placeholder" id="studioPreviewPlaceholder"><span>▶</span><b>Your game will appear here.</b><small>Press Run to bring your scene to life.</small></div></div>
+            <div class="studio-console"><div><span class="console-dot"></span> OUTPUT</div><pre id="studioOutput">Ready when you are. Press Run to preview your game.</pre></div>
+          </div>
+          <section class="studio-code-panel">
+            <div class="studio-code-header"><div><span class="code-file-icon">JS</span><div><b>game.js</b><small>JavaScript · your game logic</small></div></div><button id="studioResetCode" class="code-reset">Reset code</button></div>
+            <div class="studio-code-note">Edit the starter code, then press <b>Run</b>. No setup or installs needed.</div>
+            <textarea id="studioCode" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="JavaScript game code"></textarea>
+            <div class="studio-code-footer"><span><i></i> JAVASCRIPT</span><span id="studioLineCount">1 LINE</span></div>
+            <div class="studio-help"><b>Quick tip</b><span>Try <code>arcade.text("Hello!", 30, 40, 24)</code> in 2D, or <code>arcade.addBox(0, 0, 0)</code> in 3D.</span></div>
+          </section>
+        </div>
+      </div>
+    </section>
+
     <footer class="main-footer"><span>ARCADE <b>VALLEY</b> <i>✦</i></span><span>Made for the love of games. Take breaks, have fun.</span><a href="https://github.com/noobanantorwastaken-blip/arcade-valley" target="_blank" rel="noreferrer">Source code ↗</a></footer>
   </main>
 
+  <div class="modal-backdrop" id="newProjectModal" hidden><section class="new-project-modal" role="dialog" aria-modal="true" aria-labelledby="newProjectTitle"><button class="close-button new-project-close" id="closeNewProject" aria-label="Close">×</button><div class="eyebrow">LET'S MAKE SOMETHING</div><h2 id="newProjectTitle">New game project</h2><p>Give it a name and choose your game world. You can change the code any time.</p><form id="newProjectForm"><label for="newProjectName">Project name</label><input id="newProjectName" maxlength="40" placeholder="My awesome game" value="My first game" required><label>Choose a world</label><div class="project-mode-options"><button type="button" class="project-mode-option selected" data-project-mode="2d"><span>🟪</span><b>2D</b><small>Side scrollers, puzzles and pixel games.</small></button><button type="button" class="project-mode-option" data-project-mode="3d"><span>🧊</span><b>3D</b><small>Build little worlds with 3D objects.</small></button></div><button class="primary-button create-project-submit" type="submit">Create project <span>→</span></button></form></section></div>
   <div class="modal-backdrop" id="gameModal" hidden>
     <section class="game-modal" role="dialog" aria-modal="true" aria-labelledby="gameTitle">
       <div class="game-modal-header"><div><div class="eyebrow" id="gameCategory">ARCADE GAME</div><h2 id="gameTitle">Game title</h2></div><button class="close-button" id="closeGame" aria-label="Close game">×</button></div>
@@ -138,6 +179,8 @@
   </div>
   <div class="modal-backdrop" id="themesModal" hidden><section class="themes-modal" role="dialog" aria-modal="true" aria-labelledby="themesTitle"><div class="themes-modal-head"><div><div class="eyebrow">MAKE THE ARCADE YOURS</div><h2 id="themesTitle">Unlockable themes</h2><p>Play games, level up, and unlock new colour worlds.</p></div><button class="close-button" id="closeThemes" aria-label="Close themes">×</button></div><div class="theme-choice-grid" id="themeChoices"></div></section></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script id="supabase-js" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/app.js" defer></script>
+  <script src="/studio.js" defer></script>
 </body>
 </html>
