@@ -343,8 +343,7 @@ function renderProperties(){
     (object.type==="light"?propertyField("INTENSITY","intensity",object.intensity||1.7):"")+
     (object.type==="model"?'<div class="visual-inspector-empty">Imported GLB model</div>':"")+
     '<div class="visual-property-group-title">PHYSICS</div>'+
-    propertyCheck("Anchored","anchored",object.anchored!==false)+
-    propertyCheck("Collidable","collidable",object.collidable!==false);
+    propertyCheck("Anchored","anchored",object.anchored!==false);
 }
 function selectObject(id){
   selectedId=id;
@@ -758,6 +757,8 @@ async function importModelFile(file){
   try{
     if(!/\.glb$/i.test(file.name))throw new Error("Import binary .glb files. Convert .gltf files to .glb first.");
     const assetBase64=await fileToBase64(file);
+    const usedAssetData=allObjects().reduce((total,object)=>total+(object.assetBase64?.length||0),0);
+    if(usedAssetData+assetBase64.length>1.6*1024*1024)throw new Error("This place can hold up to about 1.2 MB of imported model files. Remove a model before importing another.");
     const selected=currentObject();
     const parent=selected?.className==="Model"?selected:model.root;
     const node=model.create("ImportedModel",file.name.replace(/\.glb$/i,""),{type:"model",assetBase64},parent);
