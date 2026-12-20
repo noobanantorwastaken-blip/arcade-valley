@@ -245,3 +245,36 @@
 @media(max-width:1250px){.studio-visual-editor{grid-template-columns:165px minmax(250px,1fr)}.visual-inspector{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}.visual-inspector-section{min-height:180px}.visual-explorer-list{max-height:220px}}
 @media(max-width:760px){.studio-view-tabs{width:100%}.studio-view-tabs>span{margin-left:auto}.studio-visual-editor{grid-template-columns:1fr}.visual-center-panel{order:1;min-height:560px}.visual-sidebar{order:2}.visual-inspector{order:3;grid-column:auto}.visual-sidebar-tabs{max-width:320px}.visual-inspector{grid-template-columns:1fr}.visual-inspector-section{min-height:150px}.visual-stage-wrap{min-height:380px}.visual-ui-stage-wrap{min-height:380px;padding:10px}}
 @media(max-width:480px){.studio-view-tabs button{flex:1;padding:8px 5px}.studio-view-tabs>span{display:none}.visual-property-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.visual-stage-footer{align-items:flex-start;flex-direction:column}.visual-apply-button{width:100%}}
+
+
+/* Studio creations and shareable game links */
+.av-library-section{margin-top:30px}
+.av-library-section[hidden]{display:none!important}
+.av-created-grid{margin-top:14px}
+.av-created-main{display:block;color:inherit;text-decoration:none}
+.av-created-main:focus-visible{outline:2px solid #b99aff;outline-offset:-3px;border-radius:14px}
+.av-created-card .av-user-art{background:radial-gradient(circle at 50% 48%,#9e8bfa48,transparent 56%),linear-gradient(135deg,#2e3150,#1a1b2d)}
+.av-created-card .av-user-art .art-emoji{font-size:50px}
+.av-created-card .av-card-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 13px 13px}
+.av-created-card .av-card-actions small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#aaa4ba;font:7px var(--mono)}
+.av-created-card .av-card-actions button{flex:0 0 auto;padding:6px 9px;border:1px solid #a78bfa45;border-radius:7px;background:#a78bfa12;color:#d8c9ff;font-size:8px;font-weight:800}
+.av-created-card .av-card-actions button:hover{background:#a78bfa24}
+.av-watch-mode{overflow:hidden!important}
+.av-watch-mode>.ambient,.av-watch-mode>.topbar,.av-watch-mode>.sidebar,.av-watch-mode>.main-content{display:none!important}
+.av-watch-root{position:fixed;inset:0;z-index:20000;display:flex;flex-direction:column;background:#11111b;color:#f4f2ff}
+.av-watch-header{min-height:62px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 18px;border-bottom:1px solid #ffffff16;background:#191827}
+.av-watch-brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.8px;font-size:12px}
+.av-watch-brand b{color:#c5adff}
+.av-watch-actions{display:flex;align-items:center;gap:8px}
+.av-watch-actions a,.av-watch-actions button{padding:8px 11px;border:1px solid #ffffff1c;border-radius:8px;background:#ffffff08;color:#e1d8f5;text-decoration:none;font-size:9px;font-weight:800}
+.av-watch-content{display:flex;flex-direction:column;gap:12px;min-height:0;flex:1;padding:16px;max-width:1500px;width:100%;margin:0 auto}
+.av-watch-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.av-watch-title-row h1{margin:0;font:700 22px var(--display);letter-spacing:-.6px}
+.av-watch-title-row p{margin:5px 0 0;color:#aaa5ba;font-size:9px}
+.av-watch-stage{position:relative;flex:1;min-height:240px;border:1px solid #ffffff18;border-radius:13px;overflow:hidden;background:#0d111b}
+.av-watch-stage iframe{display:block;width:100%;height:100%;min-height:100%;border:0;background:#111827}
+.av-watch-status{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:22px;background:#111827e8;text-align:center;color:#d9d2e9;font-size:12px}
+.av-watch-status[hidden]{display:none}
+.av-watch-footer{display:flex;justify-content:space-between;gap:12px;color:#878198;font-size:8px}
+.av-watch-footer code{color:#b9a8e7;font:8px var(--mono)}
+@media(max-width:650px){.av-watch-header{min-height:54px;padding:8px 10px}.av-watch-content{padding:9px}.av-watch-title-row{align-items:flex-start;flex-direction:column}.av-watch-title-row h1{font-size:19px}.av-watch-actions a,.av-watch-actions button{padding:7px}.av-watch-footer{flex-direction:column}}
