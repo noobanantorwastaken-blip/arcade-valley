@@ -5,7 +5,7 @@ const $$ = (selector,root=document) => [...root.querySelectorAll(selector)];
 const STORAGE_KEY="arcade_valley_player_v1";
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
 const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
-const defaults=()=>({profile:{name:"Player",avatar:"🎮"},theme:"valley",xp:0,gamesPlayed:0,bests:{},scores:[],unlocked:[],streak:0,lastPlayed:"",daily:{date:today(),games:0,xp:0,reaction:false,claimed:[]} ,sound:true});
+const defaults=()=>({profile:{name:"Player",avatar:"🎮"},theme:"valley",xp:0,gamesPlayed:0,bestStreak:0,bests:{},scores:[],unlocked:[],streak:0,lastPlayed:"",daily:{date:today(),games:0,xp:0,reaction:false,claimed:[]} ,sound:true});
 function loadState(){try{const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||"null");return {...defaults(),...(saved||{}),profile:{...defaults().profile,...(saved?.profile||{})},daily:{...defaults().daily,...(saved?.daily||{})},bests:saved?.bests||{},scores:saved?.scores||[],unlocked:saved?.unlocked||[]}}catch{return defaults()}}
 let state=loadState();
 function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch{toast("Your browser could not save progress. Check storage settings.")}}
@@ -48,14 +48,14 @@ function gameById(id){return games.find(g=>g.id===id)}
 function bestFor(id){return Number(state.bests[id]||0)}
 function scoreLabel(id,score){if(id==="reaction")return Math.max(0,1000-score)+" ms";return score.toLocaleString()}
 function xpAdd(amount,countForDaily=true){state.xp+=amount;if(countForDaily)state.daily.xp+=amount}
-function updateStreak(){const t=today();if(state.lastPlayed!==t){state.streak=state.lastPlayed===yesterday()?state.streak+1:1;state.lastPlayed=t}}
+function updateStreak(){const t=today();if(state.lastPlayed!==t){state.streak=state.lastPlayed===yesterday()?state.streak+1:1;state.bestStreak=Math.max(state.bestStreak||0,state.streak);state.lastPlayed=t}}
 function checkQuests(){
  ensureDaily();
  for(const q of quests){const progress=Math.min(q.goal,q.progress());if(progress>=q.goal&&!state.daily.claimed.includes(q.id)){state.daily.claimed.push(q.id);xpAdd(q.reward,false);toast("Daily quest complete: "+q.title+" (+"+q.reward+" XP)")}}
 }
 function unlockAchievements(){for(const a of achievements){if(!state.unlocked.includes(a.id)&&a.test()){state.unlocked.push(a.id);toast("Achievement unlocked: "+a.name+" ✦")}}}
 function finishRun(id,score,xp){updateStreak();state.gamesPlayed++;state.daily.games++;if(id==="reaction")state.daily.reaction=true;if(score>bestFor(id))state.bests[id]=score;state.scores.unshift({id,score,name:state.profile.name,avatar:state.profile.avatar,date:today(),at:Date.now()});state.scores=state.scores.slice(0,30);xpAdd(xp);checkQuests();unlockAchievements();save();renderAll()}
-function xpFor(gameId,score){if(gameId==="memory")return 35;if(gameId==="reaction")return 20+Math.max(0,Math.floor((700-score)/70));if(gameId==="tap")return Math.min(55,20+Math.floor(score/2));if(gameId==="snake")return Math.min(65,25+score*3);return 20}
+function xpFor(gameId,score){if(gameId==="memory")return 35;if(gameId==="reaction")return 20+Math.max(0,Math.floor((score-700)/70));if(gameId==="tap")return Math.min(55,20+Math.floor(score/2));if(gameId==="snake")return Math.min(65,25+score*3);return 20}
 function gameCard(g){const best=bestFor(g.id);return `<button class="game-card" data-play="${g.id}"><div class="game-art ${g.artClass}"><span class="art-emoji">${g.art}</span></div><div class="game-card-body"><div class="game-card-top"><span class="game-type">${g.tag}</span><span class="game-tag">${g.reward}</span></div><h3>${g.name}</h3><p>${g.desc}</p><div class="game-card-footer"><span class="game-best">${best?("BEST · "+scoreLabel(g.id,best)):"NO RECORD YET"}</span><span class="game-play">Play <span>↗</span></span></div></div></button>`}
 function questProgress(q){return Math.min(q.goal,q.progress())}
 function renderQuests(){
@@ -76,7 +76,7 @@ function renderRecords(){
  if(rows){const scores=state.scores.slice().sort((a,b)=>b.score-a.score).slice(0,15);rows.innerHTML=scores.length?scores.map((s,i)=>{const g=gameById(s.id);return `<div class="leaderboard-row"><span class="rank-number">#${String(i+1).padStart(2,"0")}</span><span class="leader-game"><span>${g?.art||"🎮"}</span>${g?.name||s.id}</span><span class="leader-player"><i>${safeText(s.avatar)}</i>${safeText(s.name)}</span><b class="score-value">${scoreLabel(s.id,s.score)}</b></div>`}).join(""):'<div class="empty-state">Play a game and your best runs will appear here.</div>'}
 }
 function renderAchievements(){const grid=$("#achievementGrid");if(!grid)return;grid.innerHTML=achievements.map(a=>{const yes=state.unlocked.includes(a.id);return `<article class="achievement-card ${yes?"unlocked":""}"><div class="achievement-emblem">${a.icon}</div><h3>${a.name}</h3><p>${a.desc}</p><span class="achievement-state">${yes?"UNLOCKED":"LOCKED"}</span></article>`}).join("");$("#achievementCount").textContent=state.unlocked.length}
-function renderProfile(){const level=levelInfo();document.documentElement.dataset.theme=themes.some(t=>t.id===state.theme&&level.level>=t.minLevel)?state.theme:"valley";$("#topAvatar").textContent=state.profile.avatar;$("#sideAvatar").textContent=state.profile.avatar;$("#topName").textContent=state.profile.name;$("#sideName").textContent=state.profile.name;$("#sideLevel").textContent="Level "+level.level+" player";$("#sideXp").textContent=level.into+" / 250";$("#sideXpBar").style.width=level.percent+"%";$("#heroLevel").textContent=String(level.level).padStart(2,"0");$("#homeLevel").textContent="Level "+level.level;$("#homeXp").textContent=state.xp+" XP";$("#homeGames").textContent=state.gamesPlayed;$("#homeStreak").textContent=state.streak+" "+(state.streak===1?"day":"days")}
+function renderProfile(){const level=levelInfo();document.documentElement.dataset.theme=themes.some(t=>t.id===state.theme&&level.level>=t.minLevel)?state.theme:"valley";$("#topAvatar").textContent=state.profile.avatar;$("#sideAvatar").textContent=state.profile.avatar;$("#topName").textContent=state.profile.name;$("#sideName").textContent=state.profile.name;$("#sideLevel").textContent="Level "+level.level+" player";$("#sideXp").textContent=level.into+" / 250";$("#sideXpBar").style.width=level.percent+"%";$("#heroLevel").textContent=String(level.level).padStart(2,"0");$("#homeLevel").textContent="Level "+level.level;$("#homeXp").textContent=state.xp+" XP";$("#homeGames").textContent=state.gamesPlayed;$("#homeStreak").textContent=(state.bestStreak||state.streak)+" "+((state.bestStreak||state.streak)===1?"day":"days")}
 function renderGames(){const home=$("#homeGameGrid"),all=$("#allGameGrid");if(home)home.innerHTML=games.map(gameCard).join("");if(all){const q=($("#gameSearch")?.value||"").toLowerCase();const filtered=games.filter(g=>(activeFilter==="all"||g.type===activeFilter)&&(!q||(g.name+" "+g.desc+" "+g.tag).toLowerCase().includes(q)));all.innerHTML=filtered.length?filtered.map(gameCard).join(""):'<div class="empty-state">No games found. Try a different search.</div>'}}
 function renderThemes(){
  const grid=$("#themeChoices");if(!grid)return;const level=levelInfo().level;
@@ -154,6 +154,6 @@ function initEvents(){
  $("#soundToggle").addEventListener("click",()=>{state.sound=!state.sound;$("#soundToggle").classList.toggle("muted",!state.sound);$("#soundToggle").setAttribute("aria-label",state.sound?"Mute sound":"Enable sound");save();if(state.sound)playBeep(740);toast(state.sound?"Sound on":"Sound off")});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("#gameModal").hidden)closeGame();if(!$("#profileModal").hidden)$("#profileModal").hidden=true;if(!$("#themesModal").hidden)$("#themesModal").hidden=true}});
 }
-function init(){initEvents();renderAll();$("#soundToggle").classList.toggle("muted",!state.sound);$("#dailyDate").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});if(!localStorage.getItem(STORAGE_KEY)){save()} }
+function init(){initEvents();renderAll();$("#soundToggle").classList.toggle("muted",!state.sound);$("#dailyDate").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});save()}
 init();
 })();
