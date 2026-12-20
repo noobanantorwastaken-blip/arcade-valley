@@ -132,6 +132,24 @@
     <section class="page" id="page-studio">
       <div id="studioDashboard">
         <div class="studio-hero-row"><div><div class="eyebrow">YOUR GAME CREATION SPACE</div><h1>Studio <span>✦</span></h1><p>Make a little game of your own. Start with a template, change the code, and press Run.</p></div><button class="primary-button" id="newStudioProject" type="button" onclick="document.getElementById('newProjectModal').hidden=false">Create a game <span>＋</span></button></div>
+
+        <section class="studio-engine-feature">
+          <div class="studio-engine-feature-copy">
+            <span class="studio-engine-kicker"><i></i> ARCADE VALLEY ENGINE · NEW</span>
+            <h2>Build worlds, not just scripts.</h2>
+            <p>Shape 3D scenes, organise objects in Workspace, edit properties, import GLB models and test your creations visually.</p>
+            <button class="primary-button" id="create3DEngineProject" type="button">Open 3D Studio <span>↗</span></button>
+          </div>
+          <div class="studio-engine-feature-preview" aria-hidden="true">
+            <div class="engine-preview-grid"></div>
+            <div class="engine-preview-cube"></div>
+            <div class="engine-preview-orbit"></div>
+            <div class="engine-preview-label">WORKSPACE <b>● ONLINE</b></div>
+            <div class="engine-preview-axis engine-axis-x">X</div>
+            <div class="engine-preview-axis engine-axis-y">Y</div>
+            <div class="engine-preview-axis engine-axis-z">Z</div>
+          </div>
+        </section>
         <div class="studio-welcome-card"><div class="studio-welcome-icon">🛠️</div><div><strong>Made for making, not menu hunting.</strong><p>Choose 2D or 3D. You get a working starter game, a live preview and a simple JavaScript editor.</p></div><span class="studio-welcome-art">▱</span></div>
         <div class="studio-section-heading"><div><div class="eyebrow">YOUR WORKSPACE</div><h2>My projects</h2></div><span class="studio-small-count" id="studioProjectCount">0 projects</span></div>
         <div class="studio-project-grid" id="studioProjectGrid"><div class="studio-empty"><span>🎮</span><strong>Your first game starts here.</strong><p>Create a 2D or 3D project. Your work saves as you go.</p><button class="primary-button" id="emptyStudioCreate" type="button" onclick="document.getElementById('newProjectModal').hidden=false">Create your first game <span>→</span></button></div></div>
