@@ -25,7 +25,8 @@ function saveStored(){
   if(!projectId)return;
   try{
     const all=JSON.parse(localStorage.getItem(STORE_KEY)||"{}");
-    all[projectId]={objects,uiItems,updatedAt:Date.now()};
+    const cleanObjects=objects.map(({_group,...data})=>data);
+    all[projectId]={objects:cleanObjects,uiItems,updatedAt:Date.now()};
     localStorage.setItem(STORE_KEY,JSON.stringify(all));
     status("Builder changes saved on this device.");
   }catch{status("Could not save builder data in this browser.");}
@@ -85,7 +86,7 @@ function updateSelection(){
   const o=currentObject();
   if(o&&o._group){outline=new THREE.BoxHelper(o._group,0xb9a1ff);scene.add(outline);}
   $$("#visualExplorer [data-object-id]").forEach(b=>b.classList.toggle("selected",b.dataset.objectId===selectedId));
-  $("#visualDeleteObject").disabled=readOnly||!o;
+  $("#visualDeleteObject").disabled=readOnly||(visualMode==="ui"?!currentUI():!o);
 }
 function explorerIcon(type){return ({cube:"◈",sphere:"●",cylinder:"⬭",ground:"▱",light:"☼"})[type]||"◇"}
 function renderExplorer(){
