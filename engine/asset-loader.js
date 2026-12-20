@@ -1,7 +1,7 @@
-const MAX_MODEL_BYTES=2*1024*1024;
+const MAX_MODEL_BYTES=900*1024;
 export function fileToBase64(file){
   return new Promise((resolve,reject)=>{
-    if(!file||file.size>MAX_MODEL_BYTES){reject(new Error("Models must be 2 MB or smaller for browser saves."));return;}
+    if(!file||file.size>MAX_MODEL_BYTES){reject(new Error("Models must be 900 KB or smaller for browser saves."));return;}
     const reader=new FileReader();
     reader.onerror=()=>reject(new Error("Could not read that model file."));
     reader.onload=()=>resolve(String(reader.result).split(",")[1]||"");
