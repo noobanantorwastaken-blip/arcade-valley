@@ -416,7 +416,8 @@ function pointerDown(event){
   }
   if(event.button!==0||visualMode!=="scene")return;
   const id=pickObject(event);
-  if(id)selectObject(id);
+  if(id&&id!==selectedId)selectObject(id);
+  else if(!id&&!transformGizmo?.axis)selectObject(null);
 }
 function pointerMove(event){
   if(!orbitState)return;
