@@ -376,6 +376,35 @@ function deleteProject(id) {
   if(state.cloud&&state.client)state.client.from("studio_projects").delete().eq("id",id).then(()=>{});
   renderProjects();studioToast("Project deleted.");
 }
+function updateFullscreenButton() {
+  const button=$("#studioFullscreen");
+  const viewport=$("#studioPreview")?.closest(".studio-viewport");
+  if(!button||!viewport)return;
+  const active=document.fullscreenElement===viewport||viewport.classList.contains("is-fullscreen-fallback");
+  button.textContent=active?"✕ Exit full screen":"⛶ Full screen";
+  button.title=active?"Exit full screen":"Open game preview full screen";
+  button.setAttribute("aria-label",button.title);
+}
+async function togglePreviewFullscreen() {
+  const viewport=$("#studioPreview")?.closest(".studio-viewport");
+  if(!viewport)return;
+  if(document.fullscreenElement===viewport) {
+    await document.exitFullscreen();
+    return;
+  }
+  if(viewport.classList.contains("is-fullscreen-fallback")) {
+    viewport.classList.remove("is-fullscreen-fallback");
+    updateFullscreenButton();
+    return;
+  }
+  try {
+    if(document.fullscreenElement)await document.exitFullscreen();
+    await viewport.requestFullscreen();
+  } catch(error) {
+    viewport.classList.add("is-fullscreen-fallback");
+    updateFullscreenButton();
+  }
+}
 function bindEvents() {
   // Delegate this action from the document so it still works after the project list rerenders.
   document.addEventListener("click",event=>{
@@ -397,6 +426,8 @@ function bindEvents() {
   $("#studioBack").addEventListener("click",showDashboard);
   $("#studioRun").addEventListener("click",runCurrent);
   $("#studioRefresh").addEventListener("click",runCurrent);
+  $("#studioFullscreen").addEventListener("click",togglePreviewFullscreen);
+  document.addEventListener("fullscreenchange",updateFullscreenButton);
   $("#studioSave").addEventListener("click",()=>saveCurrent(true));
   $("#studioPublish").addEventListener("click",togglePublish);
   $("#studioCode").addEventListener("input",()=>{updateLineCount();debounceSave()});
