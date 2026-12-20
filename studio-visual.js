@@ -675,9 +675,9 @@ function projectOpen(event){
   const details=event.detail||{};
   lastProjectDetail=details;
   if(!engineReady)return;
+  stopPhysics(true);
   projectId=details.id||"";
   readOnly=!!details.readOnly;
-  stopPhysics(true);
   selectedId=null;selectedUIId=null;
   cameraDistance=14;cameraYaw=.72;cameraPitch=.48;
   cameraTarget=new THREE.Vector3(0,.8,0);
