@@ -772,7 +772,7 @@ async function importModelFile(file){
 function setup(){
   const canvas=$("#studioBuilderCanvas");
   scene=new THREE.Scene();
-  scene.background=new THREE.Color("#151b2b");
+  scene.background=new THREE.Color("#383d44");
   camera=new THREE.PerspectiveCamera(48,1,.1,500);
   renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
@@ -783,7 +783,7 @@ function setup(){
   keyLight.position.set(8,14,10);
   keyLight.castShadow=true;
   scene.add(keyLight);
-  const grid=new THREE.GridHelper(80,80,0x66708f,0x333b51);
+  const grid=new THREE.GridHelper(80,80,0x818890,0x555c64);
   grid.position.y=-.04;
   scene.add(grid);
   raycaster=new THREE.Raycaster();
