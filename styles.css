@@ -278,3 +278,22 @@
 .av-watch-footer{display:flex;justify-content:space-between;gap:12px;color:#878198;font-size:8px}
 .av-watch-footer code{color:#b9a8e7;font:8px var(--mono)}
 @media(max-width:650px){.av-watch-header{min-height:54px;padding:8px 10px}.av-watch-content{padding:9px}.av-watch-title-row{align-items:flex-start;flex-direction:column}.av-watch-title-row h1{font-size:19px}.av-watch-actions a,.av-watch-actions button{padding:7px}.av-watch-footer{flex-direction:column}}
+
+
+/* Engine workspace controls */
+.visual-stage-toolbar{align-items:flex-start;flex-wrap:wrap}
+.visual-stage-actions{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:wrap}
+.visual-stage-actions button{padding:6px 8px;border:1px solid #ffffff16;border-radius:7px;background:#ffffff07;color:#c6b8e8;font-size:8px;white-space:nowrap}
+.visual-stage-actions button:hover:not(:disabled){border-color:#a78bfa66;background:#a78bfa12}
+.visual-stage-actions button:disabled{opacity:.35;cursor:not-allowed}
+.visual-stage-actions #visualPlay{border-color:#80d5a04d;background:#80d5a015;color:#a8e4b8}
+.visual-stage-actions #visualStop{border-color:#e88b9c55;background:#e88b9c12;color:#f1aaba}
+.visual-stage-actions #visualExport{border-color:#a78bfa55;background:#a78bfa12;color:#ddceff}
+.visual-explorer-root{padding:8px 7px;color:#c2b1ec;font-size:8px;font-weight:900;border-bottom:1px solid #ffffff0d;margin-bottom:4px}
+.visual-import-model{width:100%;padding:9px 10px;border:1px dashed #a78bfa55;border-radius:8px;background:#a78bfa0b;color:#d3c2ff;text-align:left;font-size:8px;font-weight:800}
+.visual-import-model:hover:not(:disabled){background:#a78bfa18}
+.visual-import-model:disabled{opacity:.45;cursor:not-allowed}
+.visual-property-check{display:flex;align-items:center;gap:8px;margin:8px 0;color:#b8b2c9;font-size:8px}
+.visual-property-check input{accent-color:#a78bfa}
+.visual-property-check span{font-size:8px}
+@media(max-width:760px){.visual-stage-actions{width:100%;justify-content:flex-start}.visual-stage-toolbar{align-items:flex-start;flex-direction:column}.visual-stage-actions button{padding:7px 8px}}
