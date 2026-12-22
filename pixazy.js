@@ -6,7 +6,7 @@ ctx.imageSmoothingEnabled=false;mx.imageSmoothingEnabled=false;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(x,y,a,b)=>Math.hypot(x-a,y-b),night=()=>G.hour>=19||G.hour<6;
 let toastTimer=0,last=0,audio=null;
 const R=(()=>{let s=1;return{seed(n){s=n>>>0||1},next(){s=(s*1664525+1013904223)>>>0;return s/4294967296}}})();
-const G={seed:0,tiles:[],nodes:[],buildings:[],wisps:[],p:{x:36.5,y:36.5,spirit:100,hunger:100,energy:100,homeX:36.5,homeY:36.5},bag:{wood:0,fiber:0,stone:0,berries:0,crystals:0,meals:0,lantern:false,mushrooms:0},day:1,hour:8,started:false,paused:false,lantern:false,rest:false,keys:Object.create(null),camX:0,camY:0,wispTimer:0,hud:0,save:0,quests:[false,false,false,false]};
+const G={seed:0,tiles:[],nodes:[],buildings:[],wisps:[],p:{x:36.5,y:36.5,spirit:100,hunger:100,energy:100,homeX:36.5,homeY:36.5},bag:{wood:0,fiber:0,stone:0,berries:0,crystals:0,meals:0,lantern:false,mushrooms:0},day:1,hour:8,started:false,paused:false,sound:true,lantern:false,rest:false,keys:Object.create(null),camX:0,camY:0,wispTimer:0,hud:0,save:0,quests:[false,false,false,false]};
 const colors=["#6f9b6b","#537b65","#c8b47e","#49788b","#8ab4a1","#b79c70"];
 function say(t){const e=$("#message");e.textContent=t;e.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove("show"),2300)}
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),2100)}
