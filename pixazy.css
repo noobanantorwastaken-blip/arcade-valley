@@ -83,3 +83,24 @@ html:fullscreen .world-tools{gap:6px}
  .world-fullscreen{padding:5px 6px;font-size:6px}
  #weatherLabel{display:none}
 }
+
+/* Better movement feedback and touch controls. */
+#worldCanvas{cursor:grab}
+.world-wrap.is-looking #worldCanvas{cursor:grabbing}
+.touch-actions button{user-select:none;-webkit-user-select:none;touch-action:none}
+.touch-actions button:active,.dpad button:active{border-color:#e6d99a;background:#d8e5a5;transform:translateY(1px)}
+.touch-actions button#touchSprint:active{background:#e8ca83;border-color:#f4dfab}
+.controls-hint{row-gap:7px}
+@media(max-width:820px){
+ .mobile-controls{display:flex;flex-wrap:wrap;gap:9px}
+ .dpad{margin-inline:auto}
+ .touch-actions{width:100%;justify-content:center;gap:6px;flex-wrap:wrap}
+ .touch-actions button{width:48px;height:46px;flex:0 0 48px}
+}
+@media(max-width:560px){
+ .mobile-controls{gap:7px}
+ .touch-actions{gap:5px}
+ .touch-actions button{width:45px;height:44px;flex-basis:45px;font-size:9px}
+ .touch-actions small{font-size:6px}
+}
+html:fullscreen .controls-hint{gap:7px 10px;flex-wrap:wrap;max-width:100%;line-height:1.35}
