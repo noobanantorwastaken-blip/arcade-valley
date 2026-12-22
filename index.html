@@ -9,9 +9,9 @@
 <header class="topbar">
 <a class="brand" href="/" aria-label="Pixazy Elderglen"><span class="brand-mark"><i></i><i></i><i></i><i></i></span><span class="brand-copy">PIXAZY <b>:</b> ELDERGLEN<small>AN OPEN-WORLD PIXEL ADVENTURE</small></span></a>
 <div class="world-status"><i></i><span>THE WILDS ARE AWAKE</span></div>
-<div class="topbar-right"><div class="day-chip"><span>DAY</span><b id="dayNumber">01</b></div><div class="time-chip"><span id="timeIcon">☀</span><b id="clockText">08:00</b></div><button class="top-icon" id="soundButton" title="Toggle sound" aria-label="Toggle sound">♫</button><button class="top-icon fullscreen-button" id="fullscreenButton" title="Enter fullscreen" aria-label="Enter fullscreen">⛶</button><button class="top-icon" id="pauseButton" title="Pause game" aria-label="Pause game">Ⅱ</button></div>
+<div class="topbar-right"><div class="day-chip"><span>DAY</span><b id="dayNumber">01</b></div><div class="time-chip"><span id="timeIcon">☀</span><b id="clockText">08:00</b></div><button class="journal-toggle" id="journalToggleButton" aria-controls="worldJournal" aria-expanded="false">☷ JOURNAL</button><button class="top-icon" id="soundButton" title="Toggle sound" aria-label="Toggle sound">♫</button><button class="top-icon fullscreen-button" id="fullscreenButton" title="Enter fullscreen" aria-label="Enter fullscreen">⛶</button><button class="top-icon" id="pauseButton" title="Pause game" aria-label="Pause game">Ⅱ</button></div>
 </header>
-<main class="game-layout"><section class="game-column">
+<main class="game-layout" id="gameLayout"><section class="game-column">
 <div class="stats-row">
 <div class="stat-card"><span class="stat-symbol">✦</span><div class="stat-copy"><small>SPIRIT</small><div class="meter"><i id="spiritMeter"></i></div></div><b id="spiritValue">100</b></div>
 <div class="stat-card hunger-card"><span class="stat-symbol">♡</span><div class="stat-copy"><small>HUNGER</small><div class="meter"><i id="hungerMeter"></i></div></div><b id="hungerValue">100</b></div>
@@ -19,7 +19,7 @@
 <div class="biome-chip"><i></i><span id="biomeName">SUNMEADOW</span></div>
 </div>
 <section class="world-frame">
-<div class="world-topline"><span class="world-title"><i class="live-pixel"></i> ELDERGLEN WILDERNESS · 3D VOXEL WORLD</span><div class="world-tools"><div class="camera-switcher" aria-label="Camera view"><button type="button" data-camera="overview" class="active" aria-pressed="true">OVERVIEW</button><button type="button" data-camera="first" aria-pressed="false">FIRST PERSON</button><button type="button" data-camera="front" aria-pressed="false">3RD FRONT</button><button type="button" data-camera="right" aria-pressed="false">3RD RIGHT</button></div><button type="button" class="world-fullscreen" id="worldFullscreenButton" aria-label="Enter fullscreen">⛶ FULLSCREEN</button><span id="weatherLabel">CLEAR SKIES</span></div></div>
+<div class="world-topline"><span class="world-title"><i class="live-pixel"></i> ELDERGLEN WILDERNESS</span><div class="world-tools"><label class="camera-control"><span>VIEW</span><select id="cameraModeSelect" class="camera-select" aria-label="Camera view"><option value="overview">Overview</option><option value="first">First person</option><option value="front">Third-person front</option><option value="right">Third-person right</option></select></label><span id="weatherLabel">CLEAR SKIES</span></div></div>
 <div class="world-wrap" id="worldWrap">
 <canvas id="worldCanvas" width="480" height="300" aria-label="3D pixelated fantasy survival world"></canvas>
 <div class="world-overlay top-left-hint" id="locationLabel">SUNMEADOW MEADOWS</div>
@@ -47,9 +47,9 @@
 <div class="hotbar-slot"><span>♨</span><b id="mealsCount">0</b><small>MEALS</small></div>
 </div><button class="pixel-button craft-open" id="craftOpen">✚ CRAFT</button></div>
 <div class="mobile-controls"><div class="dpad"><button data-dir="up">▲</button><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div><div class="mobile-look-hint">DRAG THE WORLD TO LOOK · USE THE PAD TO MOVE</div><div class="touch-actions"><button id="touchInteract">E<br><small>USE</small></button><button id="touchCraft">✚<br><small>CRAFT</small></button><button id="touchLantern">✧<br><small>LIGHT</small></button><button id="touchJump">↟<br><small>JUMP</small></button><button id="touchSprint">⚡<br><small>HOLD RUN</small></button></div></div>
-<div class="controls-hint"><span><kbd>W A S D</kbd> CAMERA-RELATIVE MOVE</span><span><kbd>LEFT OR RIGHT DRAG</kbd> LOOK / ORBIT</span><span><kbd>SCROLL</kbd> ZOOM</span><span><kbd>SPACE</kbd> JUMP</span><span><kbd>SHIFT</kbd> SPRINT</span><span><kbd>R</kbd> RESET CAMERA</span><span><kbd>E</kbd> USE</span><span><kbd>C</kbd> CRAFT</span><span><kbd>Q</kbd> EAT</span><span><kbd>L</kbd> LANTERN</span></div>
+<div class="controls-hint"><span><kbd>W A S D</kbd> MOVE</span><span><kbd>DRAG</kbd> LOOK</span><span><kbd>E</kbd> USE</span><span><kbd>C</kbd> CRAFT</span></div>
 </section>
-<aside class="side-column">
+<aside class="side-column" id="worldJournal">
 <section class="side-panel"><div class="side-panel-heading"><div><small>YOUR FIRST STEPS</small><h2>FIELD JOURNAL</h2></div><span class="journal-icon">✎</span></div>
 <div class="quest-intro">The old forest has plenty to offer. Start small, adventurer.</div>
 <div class="quest-progress"><div><b id="questStep">01</b><span id="questStepName">A humble beginning</span></div><div class="tiny-progress"><i id="questProgressBar"></i></div></div>
@@ -67,4 +67,4 @@
 <div class="modal-heading"><div><div class="eyebrow">MAKE USEFUL THINGS</div><h2 id="craftTitle">CRAFTING TABLE</h2><p>Turn the things you find into a place of your own.</p></div><button class="modal-close" data-close-modal="craftModal" aria-label="Close crafting">×</button></div>
 <div class="recipe-grid" id="recipeGrid"></div><div class="craft-footer"><span>CRAFTED ITEMS APPEAR IN YOUR WORLD.</span><span>✦ TAKE YOUR TIME.</span></div>
 </section></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="/pixazy.js?v=34cfd46" defer></script></body></html>
+<script src="/pixazy.js?v=c2a5d9d" defer></script></body></html>
