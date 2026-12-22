@@ -1,4 +1,4 @@
-name: Validate Arcade Valley
+name: Validate Pixazy
 
 on:
   push:
@@ -15,26 +15,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Check browser scripts
-        run: |
-          node --check app.js
-          node --check studio.js
-          node --check studio-visual.js
-          node --check game-links.js
-      - name: Check engine modules
-        run: |
-          for file in engine/*.js; do
-            node --check --input-type=module < "$file"
-          done
-      - name: Check required files
+      - name: Check Pixazy editor script
+        run: node --check pixazy.js
+      - name: Check required files and editor hooks
         run: |
           test -f index.html
-          test -f _redirects
-          test -f engine/datamodel.js
-          test -f engine/serializer.js
-          test -f engine/history.js
-          test -f engine/physics-worker.js
-          test -f engine/asset-loader.js
-          grep -q '/studio-visual.js' index.html
-          grep -q 'id="visualUndo"' index.html
-          grep -q 'id="visualExport"' index.html
+          test -f pixazy.css
+          test -f pixazy.svg
+          grep -q '/pixazy.js' index.html
+          grep -q 'id="pixelCanvas"' index.html
+          grep -q 'id="saveArtwork"' index.html
+          grep -q 'id="exportPng"' index.html

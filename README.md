@@ -1,63 +1,24 @@
 # Pixazy
 
-A pixel-art browser arcade and static-first game creation studio. It runs on plain HTML, CSS and JavaScript with no local install or build step. Cloudflare Pages can serve the repository root directly, while Supabase provides optional cloud project storage.
+Pixazy is a browser-based pixel-art creation studio. Draw on a crisp pixel canvas, experiment with a colour palette, save your pieces to a private local gallery and export transparent PNGs.
 
-## Play
-- Memory Match, Reaction Rush, Tap Sprint and Neon Snake.
-- Player cards, XP, levels, daily challenges and achievements.
-- Unlockable colour themes and personal bests.
-- Creator projects and public game links.
+## Pixel editor
 
-## Create in Studio
-- Start a 2D or 3D project and edit JavaScript in an isolated preview iframe.
-- Use **Visual Build** for a 3D Workspace, object hierarchy, Properties, grouping and transform tools.
-- Add cubes, spheres, cylinders, ground, lights and Groups; import small binary GLB models.
-- Design game UI with draggable text, buttons and panels.
-- Undo and redo edits; use Play/Stop for a basic gravity simulation.
-- Import and export versioned \`.webplace\` scene files.
-- Apply visual scene content to the script editor, then Run or Publish the game.
-- Three.js/WebGL is the supported renderer. The editor uses browser ES modules and CDN-hosted dependencies.
+- Pencil, eraser, fill bucket, colour picker, line, rectangle and ellipse tools.
+- Brush sizes from 1 to 5 pixels, optional filled shapes and a toggleable pixel grid.
+- Canvas sizes from 16×16 to 64×64.
+- Undo and redo, image import, PNG export and three starter artworks.
+- Save and reopen artwork in the local gallery. Artwork is stored in the current browser on the current device.
 
-## Engine layout
+## Hosting
 
-The \`/engine\` folder contains the static-first engine foundation:
+- Static HTML, CSS and JavaScript. No build command or local install is required.
+- Cloudflare Pages framework preset: **None**.
+- Build command: leave blank.
+- Build output directory: **/** (repository root).
 
-- \`datamodel.js\` — Workspace and Instance hierarchy, parent/child relationships, properties and attributes.
-- \`serializer.js\` — versioned \`.webplace\` JSON import/export and validation.
-- \`history.js\` — bounded snapshot history for undo/redo.
-- \`physics.js\` and \`physics-worker.js\` — worker-backed basic gravity and ground response for unanchored objects.
-- \`asset-loader.js\` — GLB file handling and GLTF parsing.
+## Privacy and storage
 
-The current scripting API is JavaScript inside a sandboxed iframe. Luau is not currently implemented; adding it correctly requires a separate Luau runtime, preferably WebAssembly, rather than passing Luau text to the JavaScript engine.
+Saved artworks stay in the browser's local storage. They are not uploaded to a server and are not visible to other users. Export a PNG to share an artwork or keep a backup. Clearing browser site data may remove locally saved artwork.
 
-## Hosting and persistence
-
-- **Cloudflare Pages** serves the static application from the repository root. No build command is required.
-- **Supabase** stores cloud Studio projects and public project metadata. The browser-only local project mode still works when cloud setup is unavailable.
-- **GitHub** stores the source code and runs the validation workflow. It is not used as a live game server.
-- Shareable game pages use the existing \`/watch?v=...\` route. Publishing a project is required before other players can open a private project link.
-
-### Supabase setup
-
-1. Open the Supabase SQL Editor for the project configured in \`studio.js\`.
-2. Run \`studio-schema.sql\`.
-3. Enable **Anonymous Sign-Ins** in Supabase Authentication settings.
-4. Reload Pixazy and open Studio. It creates a guest session and syncs projects when the schema and policies are ready.
-
-Guest projects are tied to the browser's anonymous session. Keep the browser's site data and session if you need access to those guest projects. Never put a Supabase secret key in this repository; the browser app uses a publishable key and row-level security.
-
-## Deliberate scope
-
-This is a browser-native game editor inspired by Roblox Studio, not a Roblox Studio clone. WebGPU-only rendering, proprietary Roblox RBXM importing, Luau, advanced rigid-body physics, multiplayer servers and a full Monaco IDE are not included in this static-first version. The editor favours dependable WebGL, JavaScript, GLB assets and portable \`.webplace\` files first.
-
-## Validation
-
-A GitHub Actions workflow checks JavaScript syntax and required static engine files on pushes and pull requests. It does not build or replace the Cloudflare Pages deployment.
-
-## Cloudflare Pages
-
-- Framework preset: **None**
-- Build command: leave blank
-- Build output directory: \`.\` (repository root)
-
-Pushes to \`main\` continue to trigger the connected Cloudflare Pages deployment.
+The repository retains the original Arcade Valley game editor source files, but the Pixazy homepage now loads only the pixel-art editor.

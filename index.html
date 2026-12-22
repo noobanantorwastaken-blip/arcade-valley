@@ -3,301 +3,148 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f8f1d9">
-  <meta name="description" content="Pixazy — a playful pixel-art arcade to discover games, create your own worlds and share them with players.">
-  <title>Pixazy — Pixel worlds. Infinite play.</title>
+  <meta name="theme-color" content="#f5f0df">
+  <meta name="description" content="Pixazy is a cozy pixel-art studio. Draw tiny worlds, save your creations and export crisp pixel art.">
+  <title>Pixazy — Make something pixel-perfect</title>
   <link rel="icon" href="/pixazy.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/pixazy.css">
 </head>
 <body>
-  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <div class="page-noise"></div>
   <header class="topbar">
-    <a class="brand" href="#" data-page-link="home" aria-label="Pixazy home">
-      <span class="brand-mark"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="currentColor"><rect x="8" y="16" width="8" height="8"/><rect x="16" y="8" width="16" height="8"/><rect x="32" y="16" width="8" height="8"/><rect x="8" y="24" width="8" height="8"/><rect x="16" y="32" width="16" height="8"/><rect x="32" y="24" width="8" height="8"/><rect x="16" y="16" width="16" height="16"/></g><g fill="#263044"><rect x="16" y="20" width="4" height="5"/><rect x="28" y="20" width="4" height="5"/></g><rect x="20" y="28" width="8" height="3" fill="#ff9c72"/></svg></span>
-      <span>PIXA<b>ZY</b><small>PIXEL WORLDS · PLAYER MADE</small></span>
+    <a class="brand" href="#" aria-label="Pixazy home">
+      <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="brand-word">pixazy<span class="brand-period">.</span><small>THE PIXEL PLAYGROUND</small></span>
     </a>
-    <div class="topbar-center"><span class="live-dot"></span> PIXEL ARCADE ONLINE</div>
-    <div class="topbar-actions">
-      <button class="icon-button theme-open-button" id="openThemes" aria-label="Choose theme" title="Unlockable themes">◐</button><button class="icon-button" id="soundToggle" aria-label="Toggle sound" title="Toggle sound"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Zm4 4a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg></button>
-      <button class="profile-chip" id="openProfile"><span class="avatar" id="topAvatar">🎮</span><span id="topName">Player</span><span class="chevron">⌄</span></button>
+    <nav class="main-nav" aria-label="Main navigation">
+      <button class="nav-tab active" data-view="editor"> <span>▦</span> Editor</button>
+      <button class="nav-tab" data-view="gallery"><span>▧</span> My gallery <b id="galleryCount">0</b></button>
+    </nav>
+    <div class="top-actions">
+      <span class="save-indicator" id="saveIndicator"><i></i> Unsaved canvas</span>
+      <button class="button button-primary top-new" id="newArtworkTop">＋ New art</button>
     </div>
   </header>
 
-  <aside class="sidebar">
-    <div class="side-label">MENU</div>
-    <nav class="side-nav" aria-label="Main navigation">
-      <button class="nav-link active" data-page="home"><span class="nav-icon">⌂</span> Home</button>
-      <button class="nav-link" data-page="games"><span class="nav-icon">▣</span> All games <span class="nav-count">04</span></button>
-      <button class="nav-link" data-page="challenges"><span class="nav-icon">✳</span> Daily challenges</button>
-      <button class="nav-link" data-page="leaderboard"><span class="nav-icon">♛</span> Leaderboard</button>
-      <button class="nav-link" data-page="achievements"><span class="nav-icon">◈</span> Achievements</button>
-      <button class="nav-link studio-nav-link" data-page="studio"><span class="nav-icon">⌘</span> Studio <span class="nav-count">NEW</span></button>
-    </nav>
-    <div class="sidebar-bottom">
-      <div class="side-label">YOUR PLAYER CARD</div>
-      <div class="mini-player"><span class="mini-avatar" id="sideAvatar">🎮</span><div><strong id="sideName">Player</strong><small id="sideLevel">Level 1 player</small></div></div>
-      <div class="mini-xp"><div class="xp-line"><span>LEVEL XP</span><b id="sideXp">0 / 250</b></div><div class="progress-track"><i id="sideXpBar"></i></div></div>
-      <button class="side-profile" id="sideProfile">Edit player card <span>↗</span></button>
-    </div>
-    <div class="sidebar-footer"><span class="tiny-dot"></span> Made for the love of games.</div>
-  </aside>
-
-  <main class="main-content">
-    <section class="page active" id="page-home">
-      <div class="hero">
-        <div class="hero-copy">
-          <div class="eyebrow"><span class="eyebrow-mark">✦</span> WELCOME TO PIXAZY</div>
-          <h1>Pixel worlds.<br><span>Infinite play.</span><br>Your turn.</h1>
-          <p>Discover tiny adventures, make your own games, and share pixel worlds with players everywhere. Your next favourite is one click away.</p>
-          <div class="hero-actions"><button class="primary-button" data-page-link="games">Explore games <span>↗</span></button><button class="text-button" data-page-link="challenges">Daily quests <span>→</span></button></div>
-          <div class="hero-social-proof"><div class="stacked-dots"><i>✦</i><i>●</i><i>◆</i></div><span>A little pixel universe with <b>room for one more player.</b></span></div>
+  <main class="app-main">
+    <section class="view active" id="editorView">
+      <div class="page-intro">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-dot"></span> YOUR LITTLE CORNER OF THE INTERNET</div>
+          <h1>Make something <span>pixel-perfect.</span></h1>
+          <p>A tiny canvas, a bunch of colours, and your imagination. That's all you need.</p>
         </div>
-        <div class="hero-art" aria-hidden="true">
-          <div class="sun-glow"></div><div class="hero-ring ring-a"></div><div class="hero-ring ring-b"></div>
-          <div class="cabinet">
-            <div class="cabinet-top"><span>PIXAZY</span><i></i></div>
-            <div class="cabinet-screen"><div class="pixel-sky"><span>✦</span><span>+</span><span>✧</span></div><div class="pixel-title">PIXEL<br><b>PLAY</b></div><div class="pixel-press">PRESS START</div></div>
-            <div class="cabinet-controls"><i class="dpad"></i><span class="cabinet-orb orb-red"></span><span class="cabinet-orb orb-yellow"></span><span class="cabinet-orb orb-blue"></span></div>
-            <div class="cabinet-foot"></div>
+        <div class="intro-stamp"><span>✦</span><b>MADE BY YOU</b><small>ONE PIXEL AT A TIME</small></div>
+      </div>
+
+      <div class="editor-layout">
+        <aside class="tool-panel panel">
+          <div class="panel-heading"><span>TOOLS</span><small>DRAW MODE</small></div>
+          <div class="tool-grid" role="toolbar" aria-label="Drawing tools">
+            <button class="tool-button selected" data-tool="pen" title="Pencil (B)" aria-label="Pencil"><span class="tool-glyph">╱</span><small>Pencil</small></button>
+            <button class="tool-button" data-tool="eraser" title="Eraser (E)" aria-label="Eraser"><span class="tool-glyph">◩</span><small>Eraser</small></button>
+            <button class="tool-button" data-tool="fill" title="Fill bucket (G)" aria-label="Fill bucket"><span class="tool-glyph">▨</span><small>Fill</small></button>
+            <button class="tool-button" data-tool="picker" title="Eyedropper (I)" aria-label="Eyedropper"><span class="tool-glyph">⌖</span><small>Picker</small></button>
+            <button class="tool-button" data-tool="line" title="Line tool (L)" aria-label="Line"><span class="tool-glyph">／</span><small>Line</small></button>
+            <button class="tool-button" data-tool="rect" title="Rectangle tool (R)" aria-label="Rectangle"><span class="tool-glyph">□</span><small>Box</small></button>
+            <button class="tool-button" data-tool="ellipse" title="Ellipse tool (O)" aria-label="Ellipse"><span class="tool-glyph">◯</span><small>Circle</small></button>
+            <button class="tool-button" id="gridToggle" title="Toggle pixel grid" aria-label="Toggle pixel grid"><span class="tool-glyph">▦</span><small>Grid <i class="toggle-dot"></i></small></button>
           </div>
-          <div class="float-tag tag-score"><span>✦</span><div><small>NEW HIGH SCORE</small><b>YOUR NEXT ONE?</b></div></div>
-          <div class="float-tag tag-level"><span>LVL</span><b id="heroLevel">01</b></div>
-          <div class="spark spark-one">✳</div><div class="spark spark-two">✦</div>
-        </div>
-      </div>
-
-      <div class="welcome-strip">
-        <div class="welcome-stat"><span class="stat-icon purple">♧</span><div><small>YOUR LEVEL</small><strong id="homeLevel">Level 1</strong></div></div>
-        <div class="welcome-stat"><span class="stat-icon orange">⚡</span><div><small>TOTAL XP</small><strong id="homeXp">0 XP</strong></div></div>
-        <div class="welcome-stat"><span class="stat-icon blue">▣</span><div><small>GAMES PLAYED</small><strong id="homeGames">0</strong></div></div>
-        <div class="welcome-stat"><span class="stat-icon pink">♛</span><div><small>BEST STREAK</small><strong id="homeStreak">0 days</strong></div></div>
-      </div>
-
-      <div class="section-heading"><div><div class="eyebrow">PICK YOUR PLAYGROUND</div><h2>Featured games <span class="heading-spark">✦</span></h2><p>Four ways to procrastinate productively.</p></div><button class="view-all" data-page-link="games">View all games <span>→</span></button></div>
-      <div class="game-grid" id="homeGameGrid"></div>
-      <section class="av-library-section" id="homeMyGamesSection" hidden>
-        <div class="section-heading"><div><div class="eyebrow">BUILT IN STUDIO</div><h2>Your creations</h2><p>Your games appear here as soon as you create them.</p></div></div>
-        <div class="game-grid av-created-grid" id="homeMyGamesGrid"></div>
-      </section>
-      <section class="av-library-section" id="homeCommunitySection" hidden>
-        <div class="section-heading"><div><div class="eyebrow">MADE BY THE COMMUNITY</div><h2>Player creations</h2><p>Games published by Pixazy creators.</p></div></div>
-        <div class="game-grid av-created-grid" id="homeCommunityGrid"></div>
-      </section>
-
-      <div class="home-lower">
-        <section class="panel daily-panel">
-          <div class="panel-heading"><div><div class="eyebrow">FRESH EVERY DAY</div><h3>Today's challenges</h3></div><span class="reset-pill"><i></i> RESETS DAILY</span></div>
-          <div id="homeChallenges" class="challenge-list compact"></div>
-          <button class="panel-link" data-page-link="challenges">All daily challenges <span>→</span></button>
-        </section>
-        <section class="panel record-panel">
-          <div class="panel-heading"><div><div class="eyebrow">YOUR PERSONAL HALL OF FAME</div><h3>Best runs</h3></div><span class="trophy-mini">♛</span></div>
-          <div id="homeRecords" class="record-list"></div>
-          <button class="panel-link" data-page-link="leaderboard">See leaderboard <span>→</span></button>
-        </section>
-      </div>
-    </section>
-
-    <section class="page" id="page-games">
-      <div class="page-title-row"><div><div class="eyebrow">CHOOSE YOUR CHALLENGE</div><h1>The arcade</h1><p>Pick a game, warm up those fingers, and make a new record.</p></div><div class="game-search"><span>⌕</span><input id="gameSearch" type="search" placeholder="Find a game..." aria-label="Find a game"></div></div>
-      <div class="filter-row"><button class="filter-chip active" data-filter="all">All games <b>4</b></button><button class="filter-chip" data-filter="quick">Quick play</button><button class="filter-chip" data-filter="skill">Skill</button><button class="filter-chip" data-filter="puzzle">Puzzle</button></div>
-      <div class="game-grid all-games-grid" id="allGameGrid"></div>
-      <section class="av-library-section" id="gamesMyGamesSection" hidden>
-        <div class="section-heading"><div><div class="eyebrow">BUILT IN STUDIO</div><h2>Your creations</h2><p>Your games appear here as soon as you create them.</p></div></div>
-        <div class="game-grid av-created-grid" id="gamesMyGamesGrid"></div>
-      </section>
-      <section class="av-library-section" id="gamesCommunitySection" hidden>
-        <div class="section-heading"><div><div class="eyebrow">MADE BY THE COMMUNITY</div><h2>Player creations</h2><p>Games published by Pixazy creators.</p></div></div>
-        <div class="game-grid av-created-grid" id="gamesCommunityGrid"></div>
-      </section>
-    </section>
-
-    <section class="page" id="page-challenges">
-      <div class="page-title-row"><div><div class="eyebrow">A NEW SET OF GOALS, EVERY DAY</div><h1>Daily challenges</h1><p>Little quests to keep your streak alive. Complete them for bonus XP.</p></div><div class="daily-date" id="dailyDate"></div></div>
-      <div class="challenge-hero"><div><span class="challenge-star">✦</span><div class="eyebrow">TODAY'S MISSION BOARD</div><h2>Three quests.<br>One <span>extra-good</span> day.</h2><p>Finish all three and give your XP bar a little boost.</p></div><div class="mission-progress"><strong id="missionCount">0/3</strong><span>QUESTS COMPLETE</span><div class="progress-track"><i id="missionBar"></i></div></div></div>
-      <div class="challenge-page-list" id="challengePageList"></div>
-    </section>
-
-    <section class="page" id="page-leaderboard">
-      <div class="page-title-row"><div><div class="eyebrow">YOUR ARCADE, YOUR RECORDS</div><h1>Leaderboard</h1><p>Personal bests saved on this device. Keep raising the bar.</p></div><span class="local-badge">⌂ LOCAL PLAYER BOARD</span></div>
-      <div class="leaderboard-panel panel"><div class="leaderboard-heading"><span>RANK</span><span>GAME</span><span>PLAYER</span><span>BEST SCORE</span></div><div id="leaderboardRows"></div></div>
-      <p class="privacy-note">Your scores are currently saved in this browser only. An online leaderboard shared by everyone can be added with a database later.</p>
-    </section>
-
-    <section class="page" id="page-achievements">
-      <div class="page-title-row"><div><div class="eyebrow">PROOF THAT YOU SHOWED UP</div><h1>Achievements</h1><p>Collect badges as you play. There's always another one to chase.</p></div><div class="achievement-total"><b id="achievementCount">0</b><span>UNLOCKED</span></div></div>
-      <div class="achievement-grid" id="achievementGrid"></div>
-    </section>
-
-    <section class="page" id="page-studio">
-      <div id="studioDashboard">
-        <div class="studio-hero-row"><div><div class="eyebrow">YOUR PIXEL GAME WORKSHOP</div><h1>Pixazy Studio <span>✦</span></h1><p>Build a tiny world of your own. Start with a template, shape the scene, edit the code, and press Run.</p></div><button class="primary-button" id="newStudioProject" type="button" onclick="document.getElementById('newProjectModal').hidden=false">Create a game <span>＋</span></button></div>
-
-        <section class="studio-engine-feature">
-          <div class="studio-engine-feature-copy">
-            <span class="studio-engine-kicker"><i></i> PIXAZY CREATOR ENGINE · NEW</span>
-            <h2>Build worlds, not just scripts.</h2>
-            <p>Shape 3D scenes, organise objects in Workspace, edit properties, import GLB models and test your creations visually.</p>
-            <button class="primary-button" id="create3DEngineProject" type="button">Open 3D Studio <span>↗</span></button>
+          <div class="panel-divider"></div>
+          <div class="panel-heading"><span>BRUSH SIZE</span><b id="brushLabel">1 px</b></div>
+          <input id="brushSize" class="range-input" type="range" min="1" max="5" value="1">
+          <div class="range-ends"><span>1 px</span><span>5 px</span></div>
+          <label class="check-row"><input type="checkbox" id="shapeFill"> <span class="fake-check"></span> Fill shapes</label>
+          <div class="panel-divider"></div>
+          <div class="panel-heading"><span>STARTER ART</span><small>GET INSPIRED</small></div>
+          <div class="starter-list">
+            <button class="starter-button" data-starter="sunset"><span class="starter-thumb sunset-thumb">☼</span><span><b>Pixel sunset</b><small>Warm little landscape</small></span><span class="starter-arrow">↗</span></button>
+            <button class="starter-button" data-starter="slime"><span class="starter-thumb slime-thumb">●</span><span><b>Slime buddy</b><small>A friendly little blob</small></span><span class="starter-arrow">↗</span></button>
+            <button class="starter-button" data-starter="mushroom"><span class="starter-thumb mushroom-thumb">✿</span><span><b>Mushroom</b><small>Forest collectible</small></span><span class="starter-arrow">↗</span></button>
           </div>
-          <div class="studio-engine-feature-preview" aria-hidden="true">
-            <div class="engine-preview-grid"></div>
-            <div class="engine-preview-cube"></div>
-            <div class="engine-preview-orbit"></div>
-            <div class="engine-preview-label">WORKSPACE <b>● ONLINE</b></div>
-            <div class="engine-preview-axis engine-axis-x">X</div>
-            <div class="engine-preview-axis engine-axis-y">Y</div>
-            <div class="engine-preview-axis engine-axis-z">Z</div>
+          <p class="side-tip"><span>✦</span> Tip: hold and drag to draw. Use the grid to line up every pixel.</p>
+        </aside>
+
+        <section class="workspace panel">
+          <div class="workspace-toolbar">
+            <div class="art-title-wrap">
+              <span class="tiny-file-icon">✎</span>
+              <input id="artTitle" maxlength="40" value="Untitled artwork" aria-label="Artwork title">
+              <span class="live-badge"><i></i> EDITING</span>
+            </div>
+            <div class="workspace-actions">
+              <button class="square-action" id="undoButton" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+              <button class="square-action" id="redoButton" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
+              <span class="toolbar-divider"></span>
+              <button class="square-action" id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+              <span class="zoom-label" id="zoomLabel">100%</span>
+              <button class="square-action" id="zoomIn" title="Zoom in" aria-label="Zoom in">＋</button>
+            </div>
+          </div>
+          <div class="canvas-stage">
+            <div class="canvas-stage-top"><span><i class="stage-dot"></i> CANVAS</span><span id="canvasDimensions">32 × 32 PX</span></div>
+            <div class="canvas-center">
+              <div class="canvas-frame">
+                <div class="canvas-surface grid-on" id="canvasSurface">
+                  <canvas id="pixelCanvas" width="32" height="32" aria-label="Pixel art drawing canvas"></canvas>
+                </div>
+              </div>
+              <div class="canvas-caption"><span>TRANSPARENT BACKGROUND</span><span>CRISP PIXELS ONLY</span></div>
+            </div>
+          </div>
+          <div class="workspace-footer">
+            <div class="status-left"><span id="cursorPosition">X: — Y: —</span><span class="status-divider"></span><span id="activeToolLabel">PENCIL TOOL</span></div>
+            <div class="status-right"><span id="pixelCount">0 COLOURED PIXELS</span><span class="status-divider"></span><span id="canvasSizeLabel">32 × 32</span></div>
           </div>
         </section>
-        <div class="studio-welcome-card"><div class="studio-welcome-icon">🛠️</div><div><strong>Made for making, not menu hunting.</strong><p>Choose 2D or 3D. Start with a working game, a live preview and a simple JavaScript editor.</p></div><span class="studio-welcome-art">▱</span></div>
-        <div class="studio-section-heading"><div><div class="eyebrow">YOUR WORKSPACE</div><h2>My projects</h2></div><span class="studio-small-count" id="studioProjectCount">0 projects</span></div>
-        <div class="studio-project-grid" id="studioProjectGrid"><div class="studio-empty"><span>🎮</span><strong>Your first game starts here.</strong><p>Create a 2D or 3D project. Your work saves as you go.</p><button class="primary-button" id="emptyStudioCreate" type="button" onclick="document.getElementById('newProjectModal').hidden=false">Create your first game <span>→</span></button></div></div>
-        <div class="studio-section-heading community-heading"><div><div class="eyebrow">MADE BY PLAYERS</div><h2>Community games</h2></div><span class="studio-small-count">Published projects</span></div>
-        <div class="studio-community-grid" id="studioCommunityGrid"><div class="studio-muted-card">Community creations will show here when creators publish their games.</div></div>
-        <div class="studio-cloud-status" id="studioCloudStatus"><span class="cloud-dot"></span><span>Checking save status…</span></div>
-      </div>
-      <div id="studioEditor" hidden>
-        <div class="studio-editor-topbar">
-          <button class="studio-back-button" id="studioBack">← My projects</button>
-          <div class="studio-project-title"><input id="studioProjectName" maxlength="40" aria-label="Project name" value="My first game"><span id="studioModeBadge" class="studio-mode-badge">2D GAME</span></div>
-          <div class="studio-editor-actions"><span class="studio-save-status" id="studioSaveStatus">Saved on this device</span><button class="studio-run-button" id="studioRun" type="button">▶ Run</button><button class="studio-save-button" id="studioSave">Save</button><button class="studio-publish-button" id="studioPublish">Publish</button></div>
-        </div>
 
-        <div class="studio-view-tabs" id="studioViewTabs" hidden>
-          <button type="button" class="active" data-studio-view="code">⌨ Code editor</button>
-          <button type="button" data-studio-view="visual">◇ Visual Build</button>
-          <span>3D WORKSPACE</span>
-        </div>
-        <div class="studio-workbench">
-          <aside class="studio-toolbox">
-            <div class="studio-tool-heading"><span>ADD TO SCENE</span><small>CLICK TO INSERT</small></div>
-            <div id="studio2DTools" class="studio-tool-group"><button data-insert="2d-player"><span>●</span><div><b>Player</b><small>A controllable character</small></div></button><button data-insert="2d-platform"><span>▰</span><div><b>Platform</b><small>A place to stand</small></div></button><button data-insert="2d-coin"><span>◉</span><div><b>Coin</b><small>A shiny collectible</small></div></button><button data-insert="2d-text"><span>T</span><div><b>Text</b><small>A message on screen</small></div></button></div>
-            <div id="studio3DTools" class="studio-tool-group" hidden><button data-insert="3d-cube"><span>◈</span><div><b>Cube</b><small>A solid 3D block</small></div></button><button data-insert="3d-sphere"><span>●</span><div><b>Sphere</b><small>A round object</small></div></button><button data-insert="3d-ground"><span>▱</span><div><b>Ground</b><small>A floor for your world</small></div></button><button data-insert="3d-light"><span>☼</span><div><b>Light</b><small>Brighten the scene</small></div></button></div>
-            <div class="studio-tool-tip"><span>✦</span><p>These buttons add starter code to your script. You can change anything afterwards.</p></div>
-          </aside>
-          <div class="studio-preview-column">
-            <div class="studio-panel-title"><div><span class="preview-live-dot"></span><b>Game preview</b><small>YOUR GAME RUNS HERE</small></div><div class="studio-preview-actions"><button class="studio-fullscreen" id="studioFullscreen" type="button" title="Open game preview full screen" aria-label="Open game preview full screen">⛶ Full screen</button><button class="studio-refresh" id="studioRefresh" type="button" title="Refresh preview" aria-label="Refresh preview">↻</button></div></div>
-            <div class="studio-viewport"><iframe id="studioPreview" title="Your game preview" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe><div class="studio-preview-placeholder" id="studioPreviewPlaceholder"><span>▶</span><b>Your game will appear here.</b><small>Press Run to bring your scene to life.</small></div></div>
-            <div class="studio-console"><div><span class="console-dot"></span> OUTPUT</div><pre id="studioOutput">Ready when you are. Press Run to preview your game.</pre></div>
+        <aside class="color-panel panel">
+          <div class="panel-heading"><span>COLOURS</span><small>YOUR PALETTE</small></div>
+          <div class="active-color-row">
+            <label class="active-color-preview" for="customColor" title="Choose a custom colour"><input type="color" id="customColor" value="#29324a"><span id="activeColorChip"></span></label>
+            <div class="active-color-copy"><small>ACTIVE COLOUR</small><b id="activeColorHex">#29324A</b></div>
+            <button class="eyedrop-shortcut" data-tool="picker" title="Pick a colour from the canvas">⌖</button>
           </div>
-          <section class="studio-code-panel">
-            <div class="studio-code-header"><div><span class="code-file-icon">JS</span><div><b>game.js</b><small>JavaScript · your game logic</small></div></div><button id="studioResetCode" class="code-reset">Reset code</button></div>
-            <div class="studio-code-note">Edit the starter code, then press <b>Run</b>. No setup or installs needed.</div>
-            <textarea id="studioCode" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="JavaScript game code"></textarea>
-            <div class="studio-code-footer"><span><i></i> JAVASCRIPT</span><span id="studioLineCount">1 LINE</span></div>
-            <div class="studio-help"><b>Quick tip</b><span>Try <code>arcade.text("Hello!", 30, 40, 24)</code> in 2D, or <code>arcade.addBox(0, 0, 0)</code> in 3D.</span></div>
-          </section>
-        </div>
-
-        <div class="studio-editor-ribbon" id="studioEditorRibbon" aria-label="Studio tools">
-          <div class="studio-ribbon-tabs"><b>AV</b><span class="active">Home</span><span>Model</span><span>Test</span><span>View</span><span>Plugins</span></div>
-          <div class="studio-ribbon-content">
-            <div class="studio-ribbon-group"><strong>SCENE</strong><span>Workspace</span><span>Object hierarchy</span></div>
-            <div class="studio-ribbon-group"><strong>TRANSFORM</strong><span>Move · Rotate · Scale</span><span>World coordinates</span></div>
-            <div class="studio-ribbon-group"><strong>TEST</strong><span>Play · Stop</span><span>Live scene preview</span></div>
-            <div class="studio-ribbon-group studio-ribbon-project"><strong>PROJECT</strong><span>Autosave on this device</span><span>Exportable .webplace files</span></div>
-          </div>
-        </div>
-        <div class="studio-visual-editor" id="studioVisualEditor" hidden>
-          <aside class="visual-sidebar">
-            <div class="visual-sidebar-tabs">
-              <button type="button" class="active" data-visual-mode="scene">Scene</button>
-              <button type="button" data-visual-mode="ui">UI design</button>
-            </div>
-            <section id="visualSceneTools">
-              <div class="visual-section-label">ADD OBJECT</div>
-              <div class="visual-add-grid">
-                <button type="button" data-visual-add="cube"><span>◈</span>Cube</button>
-                <button type="button" data-visual-add="sphere"><span>●</span>Sphere</button>
-                <button type="button" data-visual-add="cylinder"><span>⬭</span>Cylinder</button>
-                <button type="button" data-visual-add="ground"><span>▱</span>Ground</button>
-                <button type="button" data-visual-add="light"><span>☼</span>Light</button><button type="button" data-visual-add="group"><span>▰</span>Group</button>
-              </div>
-              <div class="visual-section-label visual-tools-label">TRANSFORM</div>
-              <div class="visual-transform-tools">
-                <button type="button" class="active" data-visual-transform="move">↔ Move</button>
-                <button type="button" data-visual-transform="rotate">⟳ Rotate</button>
-                <button type="button" data-visual-transform="scale">⤢ Scale</button>
-              </div>
-              <div class="visual-section-label">ASSETS</div><button type="button" class="visual-import-model" id="visualImportModel">＋ Import .glb model</button><input type="file" id="visualModelFile" accept=".glb,model/gltf-binary" hidden><p class="visual-tip">Select an object, then drag its coloured Move, Rotate or Scale gizmo. Right-drag to orbit and scroll to zoom.</p>
-            </section>
-            <section id="visualUITools" hidden>
-              <div class="visual-section-label">ADD UI ELEMENT</div>
-              <div class="visual-add-grid ui-add-grid">
-                <button type="button" data-visual-ui-add="text"><span>T</span>Text</button>
-                <button type="button" data-visual-ui-add="button"><span>▣</span>Button</button>
-                <button type="button" data-visual-ui-add="panel"><span>▤</span>Panel</button>
-              </div>
-              <p class="visual-tip">Drag elements on the preview. Select one to change its text, colour and size.</p>
-            </section>
-            <div class="visual-sidebar-foot">✦ Changes save in this browser while you build.</div>
-          </aside>
-          <section class="visual-center-panel">
-            <div class="visual-stage-toolbar">
-              <div><span class="preview-live-dot"></span><b id="visualStageTitle">3D SCENE</b><small id="visualStageHint">CLICK AN OBJECT TO SELECT</small></div>
-              <div class="visual-stage-actions"><button type="button" id="visualUndo" disabled>↶ Undo</button><button type="button" id="visualRedo" disabled>↷ Redo</button><button type="button" id="visualFrameAll">Frame all</button><button type="button" id="visualPlay">▶ Play</button><button type="button" id="visualStop" hidden>■ Stop</button><button type="button" id="visualExport">Export .webplace</button><button type="button" id="visualImport">Import place</button><input type="file" id="visualImportFile" accept=".webplace,.json,application/json" hidden></div>
-            </div>
-            <div class="visual-stage-wrap" id="visualSceneStage">
-              <canvas id="studioBuilderCanvas" aria-label="3D visual editor viewport"></canvas>
-              <div class="visual-canvas-hint">DRAG COLOURED GIZMO · RIGHT-DRAG ORBIT · SCROLL ZOOM</div>
-            </div>
-            <div class="visual-ui-stage-wrap" id="visualUIStage" hidden>
-              <div class="visual-ui-artboard" id="studioUIArtboard">
-                <div class="visual-ui-empty">Add Text, Button or Panel to start designing your game UI.</div>
-              </div>
-            </div>
-            <div class="visual-stage-footer">
-              <span id="visualBuildStatus">Ready to build.</span>
-              <button type="button" id="visualApplyCode" class="visual-apply-button">Apply to code ↗</button>
-            </div>
-          </section>
-          <aside class="visual-inspector">
-            <section class="visual-inspector-section">
-              <div class="visual-inspector-title"><b>EXPLORER</b><span id="visualObjectCount">0 OBJECTS</span></div>
-              <div class="visual-explorer-list" id="visualExplorer"><div class="visual-inspector-empty">Your scene is empty.</div></div>
-            </section>
-            <section class="visual-inspector-section visual-properties-section">
-              <div class="visual-inspector-title"><b>PROPERTIES</b><button type="button" id="visualDeleteObject" disabled>Delete</button></div>
-              <div class="visual-properties" id="visualProperties"><div class="visual-inspector-empty">Select an object to edit its properties.</div></div>
-            </section>
-          </aside>
-        </div>
+          <div class="palette-grid" id="paletteGrid" aria-label="Colour palette"></div>
+          <button class="palette-reset" id="resetPalette">↻ Reset palette</button>
+          <div class="panel-divider"></div>
+          <div class="panel-heading"><span>CANVAS SIZE</span><small>PIXELS</small></div>
+          <select class="size-select" id="canvasSize">
+            <option value="16">16 × 16 · Tiny</option>
+            <option value="24">24 × 24 · Small</option>
+            <option value="32" selected>32 × 32 · Classic</option>
+            <option value="48">48 × 48 · Medium</option>
+            <option value="64">64 × 64 · Detailed</option>
+          </select>
+          <p class="size-note">Changing size starts a fresh canvas. Save your current art first.</p>
+          <div class="panel-divider"></div>
+          <div class="panel-heading"><span>ARTWORK</span><small>YOUR FILE</small></div>
+          <button class="wide-action" id="saveArtwork"><span>▣</span><b>Save to my gallery</b><kbd>CTRL S</kbd></button>
+          <button class="wide-action" id="exportPng"><span>⇩</span><b>Export PNG</b><small>Transparent</small></button>
+          <button class="wide-action" id="importImage"><span>↥</span><b>Import image</b><small>PNG / JPG</small></button>
+          <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+          <button class="wide-action danger-action" id="clearCanvas"><span>⌫</span><b>Clear canvas</b></button>
+        </aside>
       </div>
+
+      <section class="below-editor">
+        <div class="below-copy"><span class="mini-spark">✦</span><div><b>Little pixels. Big possibilities.</b><p>Make an icon, a character, a tiny landscape or something that only exists in your head.</p></div></div>
+        <button class="text-link" data-view="gallery">See your saved artwork <span>→</span></button>
+      </section>
     </section>
 
-    <footer class="main-footer"><span>PIXA<b>ZY</b> <i>✦</i></span><span>Made for the love of games. Take breaks, have fun.</span><a href="https://github.com/noobanantorwastaken-blip/arcade-valley" target="_blank" rel="noreferrer">Source code ↗</a></footer>
+    <section class="view gallery-view" id="galleryView">
+      <div class="gallery-heading">
+        <div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR PERSONAL PIXEL WALL</div><h1>My <span>gallery.</span></h1><p>Every tiny masterpiece you've saved, all in one place.</p></div>
+        <button class="button button-primary" id="galleryNewArt">＋ Create artwork</button>
+      </div>
+      <div class="gallery-toolbar"><div><b id="galleryTitle">Your artwork</b><span id="gallerySubtitle">Saved in this browser</span></div><span class="local-only"><i></i> PRIVATE TO THIS DEVICE</span></div>
+      <div class="gallery-grid" id="galleryGrid"></div>
+      <div class="gallery-empty" id="galleryEmpty" hidden><div class="empty-pixel-art"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><h2>Your gallery is waiting.</h2><p>Make your first pixel creation and save it here. This is where the good stuff goes.</p><button class="button button-primary" id="emptyGalleryCreate">Make your first artwork <span>→</span></button></div>
+    </section>
+    <footer class="site-footer"><span class="footer-logo">pixazy<span>.</span></span><span>Made with tiny squares and a lot of imagination.</span><span>YOUR PIXELS. YOUR WORLD.</span></footer>
   </main>
-
-  <div class="modal-backdrop" id="newProjectModal" hidden><section class="new-project-modal" role="dialog" aria-modal="true" aria-labelledby="newProjectTitle"><button class="close-button new-project-close" id="closeNewProject" aria-label="Close">×</button><div class="eyebrow">LET'S MAKE SOMETHING</div><h2 id="newProjectTitle">New game project</h2><p>Give it a name and choose your game world. You can change the code any time.</p><form id="newProjectForm"><label for="newProjectName">Project name</label><input id="newProjectName" maxlength="40" placeholder="My awesome game" value="My first game" required><label>Choose a world</label><div class="project-mode-options"><button type="button" class="project-mode-option" data-project-mode="2d"><span>🟪</span><b>2D</b><small>Side scrollers, puzzles and pixel games.</small></button><button type="button" class="project-mode-option selected" data-project-mode="3d"><span>🧊</span><b>3D</b><small>Build little worlds with 3D objects.</small></button></div><button class="primary-button create-project-submit" type="submit">Create project <span>→</span></button></form></section></div>
-  <div class="modal-backdrop" id="gameModal" hidden>
-    <section class="game-modal" role="dialog" aria-modal="true" aria-labelledby="gameTitle">
-      <div class="game-modal-header"><div><div class="eyebrow" id="gameCategory">ARCADE GAME</div><h2 id="gameTitle">Game title</h2></div><button class="close-button" id="closeGame" aria-label="Close game">×</button></div>
-      <div class="game-meta"><div><small>BEST SCORE</small><strong id="gameBest">—</strong></div><div><small>REWARD</small><strong id="gameReward">+XP</strong></div><div class="game-meta-right"><span class="playing-dot"></span> READY TO PLAY</div></div>
-      <div class="game-mount" id="gameMount"></div>
-      <div class="game-modal-footer"><span>✦ Your best runs are saved automatically.</span><button id="restartGame" class="text-button">Restart game ↻</button></div>
-    </section>
-  </div>
-
-  <div class="modal-backdrop" id="profileModal" hidden>
-    <section class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
-      <button class="close-button modal-close" data-close-profile aria-label="Close profile">×</button>
-      <div class="profile-banner"><span>PLAYER CARD</span><div class="profile-big-avatar" id="profilePreview">🎮</div></div>
-      <div class="profile-form-wrap"><div class="eyebrow">MAKE IT YOURS</div><h2 id="profileTitle">Your player card</h2><p>Choose a name and avatar for your arcade profile.</p>
-        <form id="profileForm"><label for="playerName">Player name</label><input id="playerName" maxlength="18" minlength="2" placeholder="Your arcade name" required>
-          <label>Pick an avatar</label><div class="avatar-options" id="avatarOptions"><button type="button" data-avatar="🎮">🎮</button><button type="button" data-avatar="🦊">🦊</button><button type="button" data-avatar="🐸">🐸</button><button type="button" data-avatar="👾">👾</button><button type="button" data-avatar="🐼">🐼</button><button type="button" data-avatar="🤖">🤖</button><button type="button" data-avatar="🐙">🐙</button><button type="button" data-avatar="🦄">🦄</button></div>
-          <button class="primary-button save-profile" type="submit">Save player card <span>→</span></button>
-        </form>
-      </div>
-    </section>
-  </div>
-  <div class="modal-backdrop" id="themesModal" hidden><section class="themes-modal" role="dialog" aria-modal="true" aria-labelledby="themesTitle"><div class="themes-modal-head"><div><div class="eyebrow">MAKE THE ARCADE YOURS</div><h2 id="themesTitle">Unlockable themes</h2><p>Play games, level up, and unlock new colour worlds.</p></div><button class="close-button" id="closeThemes" aria-label="Close themes">×</button></div><div class="theme-choice-grid" id="themeChoices"></div></section></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script id="supabase-js" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="/app.js" defer></script>
-  <script src="/studio.js" defer></script>
-  <script src="/studio-visual.js" defer></script>
-  <script src="/game-links.js" defer></script>
+  <script src="/pixazy.js" defer></script>
 </body>
 </html>
