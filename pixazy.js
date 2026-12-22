@@ -1,84 +1,221 @@
 "use strict";
 (() => {
+const THREE_URL="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js";
 const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
-const W=72,H=72,T=24,VW=960,VH=600,KEY="pixazy_elderglen_v1",canvas=$("#game"),ctx=canvas.getContext("2d"),map=$("#map"),mx=map.getContext("2d");
-ctx.imageSmoothingEnabled=false;mx.imageSmoothingEnabled=false;
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(x,y,a,b)=>Math.hypot(x-a,y-b),night=()=>G.hour>=19||G.hour<6;
-let toastTimer=0,last=0,audio=null;
+const W=72,H=72,VW=480,VH=300,T=1,SAVE_KEY="pixazy_elderglen_3d_v1";
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(x,z,a,b)=>Math.hypot(x-a,z-b);
+let THREE,renderer,scene,camera,hemi,sun,waterMaterial,playerModel,lanternLight;
+let toastTimer=0,lastFrame=0,audio=null;
+const G={seed:0,tiles:[],nodes:[],buildings:[],wisps:[],p:{x:36.5,z:36.5,spirit:100,hunger:100,energy:100,homeX:36.5,homeZ:36.5},bag:{wood:0,fiber:0,stone:0,berries:0,crystals:0,meals:0,lantern:false,mushrooms:0},day:1,hour:8,started:false,paused:false,sound:true,lantern:false,rest:false,keys:Object.create(null),camTarget:null,camOffset:null,wispTimer:0,hud:0,save:0,quests:[false,false,false,false]};
 const R=(()=>{let s=1;return{seed(n){s=n>>>0||1},next(){s=(s*1664525+1013904223)>>>0;return s/4294967296}}})();
-const G={seed:0,tiles:[],nodes:[],buildings:[],wisps:[],p:{x:36.5,y:36.5,spirit:100,hunger:100,energy:100,homeX:36.5,homeY:36.5},bag:{wood:0,fiber:0,stone:0,berries:0,crystals:0,meals:0,lantern:false,mushrooms:0},day:1,hour:8,started:false,paused:false,sound:true,lantern:false,rest:false,keys:Object.create(null),camX:0,camY:0,wispTimer:0,hud:0,save:0,quests:[false,false,false,false]};
-const colors=["#6f9b6b","#537b65","#c8b47e","#49788b","#8ab4a1","#b79c70"];
-function say(t){const e=$("#message");e.textContent=t;e.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove("show"),2300)}
-function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),2100)}
-function beep(f){if(!G.sound)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;audio=audio||new A();if(audio.state==="suspended")audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type="square";o.frequency.value=f||520;g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(.02,audio.currentTime+.01);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.08);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.09)}catch(e){}}
-function world(seed){G.seed=seed>>>0;R.seed(seed);G.tiles=[];G.nodes=[];G.buildings=[];G.wisps=[];let id=0;
-for(let y=0;y<H;y++){let row=[];for(let x=0;x<W;x++){let dx=(x-36)/37,dy=(y-36)/37,r=Math.hypot(dx,dy),wave=Math.sin(x*.23+seed*.00003)*.035+Math.cos(y*.19-seed*.00002)*.035,n=R.next(),t=0;if(r>.99+wave)t=2;else if(r>.88+wave)t=1;else if(n>.88)t=4;else if(n<.12)t=3;let pathX=36+(y-36)*.19+Math.sin(y*.17)*2;if(Math.abs(x-pathX)<1&&t!==2)t=5;row.push(t)}G.tiles.push(row)}
-for(let y=0;y<H;y++)for(let x=0;x<W;x++){if([1,2].includes(G.tiles[y][x])||dist(x,y,36,36)<5)continue;let n=R.next(),type=n<.05?"tree":n<.07?"rock":n<.094?"berry":n<.098&&x>45?"crystal":n<.111?"mushroom":null;if(type)G.nodes.push({id:id++,x,y,type,on:true,respawn:0,phase:R.next()*6.28})}
-G.p={x:36.5,y:36.5,spirit:100,hunger:100,energy:100,homeX:36.5,homeY:36.5};G.bag={wood:0,fiber:0,stone:0,berries:0,crystals:0,meals:0,lantern:false,mushrooms:0};G.day=1;G.hour=8;G.quests=[false,false,false,false];G.lantern=false;G.rest=false;G.wispTimer=0;G.camX=0;G.camY=0;$("#seed").textContent=G.seed.toString(36).toUpperCase().slice(-6);hud();draw()}
-function tile(x,y){x=Math.floor(x);y=Math.floor(y);return x<0||y<0||x>=W||y>=H?2:G.tiles[y][x]}
-function nearestNode(max=1.55){let found=null,best=max;for(const n of G.nodes){if(!n.on)continue;let d=dist(G.p.x,G.p.y,n.x+.5,n.y+.5);if(d<best){found=n;best=d}}return found}
-function building(type,max=2){let found=null,best=max;for(const b of G.buildings){if(type&&b.type!==type)continue;let d=dist(G.p.x,G.p.y,b.x+.5,b.y+.5);if(d<best){found=b;best=d}}return found}
-function canStep(x,y){if(tile(x,y)===2)return false;for(const n of G.nodes)if(n.on&&["tree","rock","crystal"].includes(n.type)&&dist(x,y,n.x+.5,n.y+.5)<.62)return false;return true}
-function update(dt){if(!G.started||G.paused||!$("#craftModal").hidden)return;let p=G.p,vx=0,vy=0;if(G.keys.w||G.keys.arrowup)vy--;if(G.keys.s||G.keys.arrowdown)vy++;if(G.keys.a||G.keys.arrowleft)vx--;if(G.keys.d||G.keys.arrowright)vx++;let moving=!!(vx||vy);
-if(moving){let l=Math.hypot(vx,vy);vx/=l;vy/=l;let hurry=G.keys.shift&&p.energy>1,s=hurry?5.8:4,nx=p.x+vx*s*dt,ny=p.y+vy*s*dt;if(canStep(nx,p.y))p.x=nx;if(canStep(p.x,ny))p.y=ny;if(hurry)p.energy=Math.max(0,p.energy-6*dt);G.rest=false}else if(G.rest&&building("campfire",2.5)){p.energy=Math.min(100,p.energy+13*dt);p.spirit=Math.min(100,p.spirit+1.7*dt)}else{G.rest=false;p.energy=Math.min(100,p.energy+.8*dt)}
-if(G.lantern&&night())p.energy=Math.max(0,p.energy-.13*dt);p.hunger=Math.max(0,p.hunger-.018*dt);if(!p.hunger){p.spirit=Math.max(0,p.spirit-.22*dt);p.energy=Math.max(0,p.energy-.4*dt)}
-G.hour+=dt*.055;if(G.hour>=24){G.hour-=24;G.day++;say("A new day begins in Elderglen.");G.nodes.forEach(n=>{if(!n.on&&n.respawn&&G.day>=n.respawn)n.on=true});quest()}
-G.nodes.forEach(n=>{if(!n.on&&n.respawn&&G.day>=n.respawn)n.on=true});wisps(dt);
-if(p.spirit<=0){p.spirit=55;p.energy=35;p.x=p.homeX;p.y=p.homeY;G.wisps=[];say("The forest guides you safely back to camp. Take a moment to rest.")}
-G.camX+=(p.x*T-VW/2-G.camX)*Math.min(1,dt*6);G.camY+=(p.y*T-VH/2-G.camY)*Math.min(1,dt*6);G.camX=clamp(G.camX,0,W*T-VW);G.camY=clamp(G.camY,0,H*T-VH);G.hud+=dt;G.save+=dt;if(G.hud>.18){hud();G.hud=0}if(G.save>12){save();G.save=0}}
-function wisps(dt){if(!night()){G.wisps=[];return}G.wispTimer-=dt;if(G.wispTimer<=0&&G.wisps.length<4){G.wispTimer=8+R.next()*9;for(let i=0;i<12;i++){let a=R.next()*Math.PI*2,r=9+R.next()*5,x=clamp(Math.floor(G.p.x+Math.cos(a)*r),2,W-3),y=clamp(Math.floor(G.p.y+Math.sin(a)*r),2,H-3);if(tile(x,y)!==2){G.wisps.push({x:x+.5,y:y+.5,phase:R.next()*6});break}}}
-for(let i=G.wisps.length-1;i>=0;i--){let w=G.wisps[i],dx=G.p.x-w.x,dy=G.p.y-w.y,d=Math.hypot(dx,dy)||1;w.phase+=dt*2;let lit=(G.lantern&&G.bag.lantern&&d<6)||G.buildings.some(b=>b.type==="campfire"&&dist(b.x+.5,b.y+.5,w.x,w.y)<4),dir=lit?-1:d<13?1:0,s=lit?2.1:.7;w.x+=dx/d*s*dir*dt+Math.sin(w.phase)*.18*dt;w.y+=dy/d*s*dir*dt+Math.cos(w.phase*.7)*.18*dt;if(d<.62&&!lit){G.wisps.splice(i,1);G.p.spirit=Math.max(0,G.p.spirit-18);G.p.energy=Math.max(0,G.p.energy-13);G.p.x=G.p.homeX;G.p.y=G.p.homeY;say("A dusk wisp startled you. Your camp is a safe place to recover.")}}}
-function use(){if(!G.started||G.paused||!$("#craftModal").hidden)return;let n=nearestNode();if(n){if(G.p.energy<3){say("You're tired. Rest near a campfire first.");return}G.p.energy-=3;n.on=false;n.respawn=G.day+(n.type==="berry"?1:3);let drops={tree:{wood:3,fiber:1},rock:{stone:3},berry:{berries:2},crystal:{crystals:1},mushroom:{mushrooms:1}}[n.type];Object.entries(drops).forEach(([k,v])=>G.bag[k]+=v);say(({tree:"Gathered 3 wood and 1 fiber.",rock:"Collected 3 stone.",berry:"Picked 2 sweet berries.",crystal:"Found a glowing shard!",mushroom:"Found a mooncap mushroom."})[n.type]);beep(630);quest();hud();save();return}
-if(building("campfire",2.3)){G.rest=!G.rest;say(G.rest?"Resting by the fire. Spirit and energy are returning.":"You leave the warmth of the campfire.");hud();return}
-let tent=building("tent",2.1);if(tent){G.p.homeX=tent.x+.5;G.p.homeY=tent.y+.5;G.hour=7;G.day++;G.p.energy=100;G.p.spirit=100;G.p.hunger=Math.max(25,G.p.hunger);G.wisps=[];say("You had a peaceful rest. A fresh morning awaits.");quest();save();hud();return}say("Nothing close enough. Look for trees, rocks and berry bushes.")}
-const recipes=[{id:"campfire",name:"Campfire",icon:"♨",desc:"A warm home base. Rest nearby to restore spirit and energy.",cost:{wood:5,stone:3},once:true},{id:"tent",name:"Cozy tent",icon:"⌂",desc:"Set a home point and sleep safely through the night.",cost:{wood:8,fiber:5},once:true},{id:"lantern",name:"Glow lantern",icon:"✧",desc:"Its gentle light keeps dusk wisps at a distance.",cost:{wood:2,crystals:2},once:true},{id:"meal",name:"Forest picnic",icon:"✿",desc:"A hearty snack. Eat it to restore hunger and energy.",cost:{berries:3},repeat:true}];
-function affordable(r){if(r.once&&(r.id==="lantern"?G.bag.lantern:G.buildings.some(b=>b.type===r.id)))return false;return Object.entries(r.cost).every(([k,v])=>G.bag[k]>=v)}
-function showRecipes(){let root=$("#recipes");root.innerHTML="";recipes.forEach(r=>{let card=document.createElement("article");card.className="recipe";let icon=document.createElement("div");icon.className="recipe-icon";icon.textContent=r.icon;let info=document.createElement("div"),h=document.createElement("h3"),p=document.createElement("p"),cost=document.createElement("div");h.textContent=r.name;p.textContent=r.desc;cost.className="cost";Object.entries(r.cost).forEach(([k,v])=>{let s=document.createElement("span");s.textContent=v+" "+k.toUpperCase();cost.append(s)});info.append(h,p,cost);let btn=document.createElement("button");btn.textContent=affordable(r)?(r.repeat?"MAKE ONE":"CRAFT & PLACE"):(r.once&&(r.id==="lantern"?G.bag.lantern:G.buildings.some(b=>b.type===r.id))?"ALREADY MADE":"NEED MORE SUPPLIES");btn.disabled=!affordable(r);btn.addEventListener("click",()=>craft(r.id));card.append(icon,info,btn);root.append(card)})}
-function craft(id){let r=recipes.find(x=>x.id===id);if(!r||!affordable(r))return;Object.entries(r.cost).forEach(([k,v])=>G.bag[k]-=v);if(id==="lantern")G.bag.lantern=true;else if(id==="meal")G.bag.meals++;else{let x=clamp(Math.round(G.p.x)+1,1,W-2),y=clamp(Math.round(G.p.y),1,H-2);if(tile(x,y)===2||G.nodes.some(n=>n.on&&dist(n.x,n.y,x,y)<.8)||G.buildings.some(b=>b.x===x&&b.y===y))x=clamp(Math.round(G.p.x)-1,1,W-2);G.buildings.push({type:id,x,y});if(id==="tent"){G.p.homeX=x+.5;G.p.homeY=y+.5}}
-$("#craftModal").hidden=true;say(({campfire:"Campfire placed! Rest nearby to recover.",tent:"A cozy tent! This is now your home.",lantern:"Glow lantern crafted. Press L to light it.",meal:"A forest picnic is ready. Press Q to eat."})[id]);beep(770);quest();hud();save()}
-function eat(){if(G.bag.meals){G.bag.meals--;G.p.hunger=Math.min(100,G.p.hunger+38);G.p.energy=Math.min(100,G.p.energy+22);say("A lovely forest picnic. You're feeling better.");beep(540)}else if(G.bag.berries){G.bag.berries--;G.p.hunger=Math.min(100,G.p.hunger+12);say("You ate a handful of sweet berries.")}else say("No snacks in your pockets. Look for berries or craft a picnic.");hud();save()}
-function light(){if(!G.bag.lantern){say("You need to craft a glow lantern first.");return}G.lantern=!G.lantern;say(G.lantern?"Lantern on. Dusk wisps keep their distance.":"Lantern tucked away.");beep(G.lantern?700:430)}
-function quest(){let b=G.bag,fire=G.buildings.some(x=>x.type==="campfire"),tent=G.buildings.some(x=>x.type==="tent"),sets=[[b.wood>=5,b.stone>=3],[fire],[b.crystals>=2,b.lantern],[tent]];sets.forEach((s,i)=>{if(s.every(Boolean)&&!G.quests[i]){G.quests[i]=true;b.berries+=i===0?3:i===1?2:i===2?3:0;if(i===3)b.meals++;say("Journal chapter complete! A little reward is yours.");beep(880)}});drawQuest()}
-function drawQuest(){let b=G.bag,f=G.buildings.some(x=>x.type==="campfire"),t=G.buildings.some(x=>x.type==="tent"),all=[["Gather 5 wood",b.wood>=5],["Collect 3 stone",b.stone>=3],["Build your first campfire",f],["Find 2 glowshards",b.crystals>=2],["Craft a glow lantern",b.lantern],["Build a cozy tent",t]],i=G.quests.findIndex(x=>!x);if(i<0)i=3;let names=["A humble beginning","A place to rest","A little light","Home among the trees"],tasks=i===0?all.slice(0,2):i===1?all.slice(2,3):i===2?all.slice(3,5):all.slice(5);$("#chapterNum").textContent="0"+(i+1);$("#chapterName").textContent=names[i];$("#questBar").style.width=(tasks.filter(x=>x[1]).length/tasks.length*100)+"%";$("#quests").innerHTML=tasks.map(x=>'<div class="quest '+(x[1]?"done":"")+'"><span class="check">'+(x[1]?"✓":"")+'</span>'+x[0]+'</div>').join("");$("#campState").innerHTML=f?'<span>♨</span><div><b>Campfire built</b><small>'+(G.rest?"Resting by the fire...":"Your camp is ready. Rest nearby.")+'</small></div>':'<span>♨</span><div><b>No camp yet</b><small>Craft a campfire to make a safe place.</small></div>';$("#rest").disabled=!f;$("#rest").textContent=G.rest?"STOP RESTING":"REST AT CAMP →"}
-function hud(){let p=G.p,b=G.bag;[["spirit",p.spirit],["hunger",p.hunger],["energy",p.energy]].forEach(([id,v])=>{$("#"+id).textContent=Math.round(v);$("#"+id+"Bar").style.width=v+"%"});$("#day").textContent=String(G.day).padStart(2,"0");let h=Math.floor(G.hour),m=Math.floor((G.hour-h)*60);$("#clock").textContent=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+" "+(night()?"☾":"☀");$("#weather").textContent=night()?"FIREFLIES & DUSK":G.hour>17?"GOLDEN EVENING":"CLEAR SKIES";Object.keys({wood:1,fiber:1,stone:1,berries:1,crystals:1,meals:1}).forEach(k=>$("#"+k).textContent=b[k]);let t=tile(p.x,p.y),biome=t===1?"SUNLIT SHORE":p.x>49?"MOONSTONE GLADE":p.y<20?"WHISPERWOOD":"SUNMEADOW";$("#biome").textContent=biome;$("#location").textContent=biome;drawQuest()}
-function hash(x,y){let n=(x*374761393+y*668265263+G.seed*1442695041)|0;n=Math.imul(n^(n>>>13),1274126177);return(n^(n>>>16))>>>0}
-function tileDraw(x,y,sx,sy){let t=G.tiles[y][x],h=hash(x,y);ctx.fillStyle=colors[t];ctx.fillRect(sx,sy,T,T);if(t===0||t===3||t===4){if((h&7)===0){ctx.fillStyle=t===4?"#87ad79":"#82a978";ctx.fillRect(sx+(h>>>4)%17+3,sy+(h>>>9)%16+4,2,4)}if((h&31)===1){ctx.fillStyle="#d8c884";ctx.fillRect(sx+7,sy+8,3,3)}}else if(t===1){ctx.fillStyle="#d9c58e";ctx.fillRect(sx+3,sy+5,5,2);ctx.fillRect(sx+14,sy+16,4,2)}else if(t===2){ctx.fillStyle="#6ca0a7";ctx.fillRect(sx+5,sy+8,8,2);ctx.fillRect(sx+14,sy+18,5,2)}else{ctx.fillStyle="#c5a57b";ctx.fillRect(sx+2,sy+3,20,18);ctx.fillStyle="#9a805f";ctx.fillRect(sx+3,sy+7,18,2)}}
-function nodeDraw(n,sx,sy,now){let bob=Math.sin(now/520+n.phase)*1.1;if(n.type==="tree"){ctx.fillStyle="#584d3b";ctx.fillRect(sx+10,sy+12,5,12);ctx.fillStyle="#345c4d";ctx.fillRect(sx+3,sy+5+bob,18,12);ctx.fillRect(sx+6,sy+1+bob,12,7);ctx.fillStyle="#4f835b";ctx.fillRect(sx+5,sy+5+bob,14,8);ctx.fillRect(sx+8,sy+1+bob,8,5);ctx.fillStyle="#91b66e";ctx.fillRect(sx+7,sy+5+bob,4,3)}else if(n.type==="rock"){ctx.fillStyle="#50616a";ctx.fillRect(sx+4,sy+11,16,10);ctx.fillRect(sx+7,sy+7,10,8);ctx.fillStyle="#91a4a0";ctx.fillRect(sx+8,sy+8,5,3)}else if(n.type==="berry"){ctx.fillStyle="#396d50";ctx.fillRect(sx+4,sy+13,16,8);ctx.fillRect(sx+7,sy+9,10,7);ctx.fillStyle="#e67c83";ctx.fillRect(sx+7,sy+15,3,3);ctx.fillRect(sx+14,sy+14,3,3);ctx.fillRect(sx+11,sy+18,3,3)}else if(n.type==="crystal"){ctx.fillStyle="#3b8490";ctx.fillRect(sx+7,sy+9,10,13);ctx.fillRect(sx+10,sy+4,5,8);ctx.fillStyle="#90e1d4";ctx.fillRect(sx+10,sy+7,3,10);ctx.fillStyle="#c1f1dd";ctx.fillRect(sx+10,sy+5,2,3)}else{ctx.fillStyle="#6a5445";ctx.fillRect(sx+10,sy+14,5,7);ctx.fillStyle="#d5b2c6";ctx.fillRect(sx+6,sy+9,13,7);ctx.fillRect(sx+9,sy+6,7,4)}}
-function buildingDraw(b,x,y){if(b.type==="campfire"){ctx.fillStyle="#5c4a3c";ctx.fillRect(x+5,y+15,14,4);ctx.fillStyle="#ed9867";ctx.fillRect(x+9,y+8,6,9);ctx.fillRect(x+7,y+12,10,5);ctx.fillStyle="#f3d47b";ctx.fillRect(x+11,y+9,3,6)}else{ctx.fillStyle="#725447";ctx.fillRect(x+3,y+12,18,10);ctx.fillStyle="#a9b77d";ctx.fillRect(x+6,y+8,12,5);ctx.fillStyle="#e0bc8c";ctx.fillRect(x+11,y+14,4,8)}}
-function playerDraw(x,y,now){let bob=(G.keys.w||G.keys.s||G.keys.a||G.keys.d)?Math.sin(now/80)*1.5:0;ctx.fillStyle="#263c45";ctx.fillRect(x+6,y+19+bob,12,4);ctx.fillStyle="#d7a17c";ctx.fillRect(x+8,y+7+bob,9,9);ctx.fillStyle="#5a463d";ctx.fillRect(x+7,y+5+bob,11,5);ctx.fillStyle="#a9c97a";ctx.fillRect(x+6,y+15+bob,13,8);ctx.fillStyle="#e6d6ac";ctx.fillRect(x+10,y+15+bob,5,3);ctx.fillStyle="#4c6d79";ctx.fillRect(x+7,y+22+bob,4,3);ctx.fillRect(x+15,y+22+bob,4,3);if(G.lantern&&G.bag.lantern&&night()){ctx.fillStyle="#f7da8b";ctx.fillRect(x+19,y+15+bob,3,5)}}
-function wispDraw(w,x,y,now){let b=Math.sin(now/210+w.phase)*3;ctx.fillStyle="#8cd6d1";ctx.fillRect(x+9,y+7+b,7,10);ctx.fillStyle="#c4eee0";ctx.fillRect(x+11,y+4+b,3,4);ctx.fillStyle="#d9f0cd";ctx.fillRect(x+10,y+9+b,2,2);ctx.fillRect(x+14,y+9+b,2,2)}
-function lighting(){let d=G.hour>=18?clamp((G.hour-18)/4,0,.62):G.hour<6?clamp((6-G.hour)/6,0,.62):0;if(!d)return;ctx.fillStyle="rgba(10,20,43,"+d+")";ctx.fillRect(0,0,VW,VH);let lights=[];if(G.lantern&&G.bag.lantern)lights.push({x:G.p.x*T-G.camX,y:G.p.y*T-G.camY,r:145});G.buildings.filter(b=>b.type==="campfire").forEach(b=>lights.push({x:(b.x+.5)*T-G.camX,y:(b.y+.5)*T-G.camY,r:125}));ctx.save();ctx.globalCompositeOperation="lighter";lights.forEach(l=>{let g=ctx.createRadialGradient(l.x,l.y,8,l.x,l.y,l.r);g.addColorStop(0,"rgba(255,221,151,.28)");g.addColorStop(.45,"rgba(205,220,164,.12)");g.addColorStop(1,"rgba(255,220,150,0)");ctx.fillStyle=g;ctx.fillRect(l.x-l.r,l.y-l.r,l.r*2,l.r*2)});if(night())for(let i=0;i<18;i++){ctx.fillStyle="rgba(221,239,166,.45)";ctx.fillRect(hash(i,Math.floor(performance.now()/800))%VW,hash(i+19,Math.floor(performance.now()/900))%VH,2,2)}ctx.restore()}
-function drawMap(){mx.clearRect(0,0,144,144);for(let y=0;y<H;y++)for(let x=0;x<W;x++){mx.fillStyle=colors[G.tiles[y][x]];mx.fillRect(x*2,y*2,2,2)}G.buildings.forEach(b=>{mx.fillStyle=b.type==="campfire"?"#ffd27e":"#d7c48d";mx.fillRect(b.x*2,b.y*2,3,3)});mx.fillStyle="#f7e8a6";mx.fillRect(G.p.x*2-2,G.p.y*2-2,4,4)}
-function draw(){let now=performance.now(),sx=Math.max(0,Math.floor(G.camX/T)-1),sy=Math.max(0,Math.floor(G.camY/T)-1),ex=Math.min(W,Math.ceil((G.camX+VW)/T)+1),ey=Math.min(H,Math.ceil((G.camY+VH)/T)+1);ctx.clearRect(0,0,VW,VH);for(let y=sy;y<ey;y++)for(let x=sx;x<ex;x++)tileDraw(x,y,Math.floor(x*T-G.camX),Math.floor(y*T-G.camY));G.nodes.forEach(n=>{if(n.on&&n.x>=sx&&n.x<=ex&&n.y>=sy&&n.y<=ey)nodeDraw(n,Math.floor(n.x*T-G.camX),Math.floor(n.y*T-G.camY),now)});G.buildings.forEach(b=>buildingDraw(b,Math.floor(b.x*T-G.camX),Math.floor(b.y*T-G.camY)));G.wisps.forEach(w=>wispDraw(w,Math.floor(w.x*T-G.camX),Math.floor(w.y*T-G.camY),now));playerDraw(Math.floor(G.p.x*T-G.camX-T/2),Math.floor(G.p.y*T-G.camY-T/2),now);lighting();drawMap();let n=nearestNode(),f=building("campfire",2.3),t=building("tent",2.1);if(G.started&&!G.paused&&(n||f||t)){$("#prompt").hidden=false;$("#promptText").textContent=n?"Gather "+n.type:f?"Rest by fire":"Sleep in tent"}else $("#prompt").hidden=true}
-function saveData(){return{seed:G.seed,nodes:G.nodes.map(n=>({on:n.on,respawn:n.respawn})),buildings:G.buildings,p:G.p,bag:G.bag,day:G.day,hour:G.hour,quests:G.quests,lantern:G.lantern}}
-function save(){try{if(!G.seed)return;localStorage.setItem(KEY,JSON.stringify(saveData()));$("#saveStatus").textContent="WORLD SAVED LOCALLY"}catch(e){$("#saveStatus").textContent="SAVE STORAGE FULL"}}
-function load(){try{let d=JSON.parse(localStorage.getItem(KEY)||"null");return d&&d.seed?d:null}catch(e){return null}}
-function apply(d){world(d.seed);d.nodes?.forEach((n,i)=>{if(G.nodes[i]){G.nodes[i].on=n.on!==false;G.nodes[i].respawn=Number(n.respawn)||0}});G.buildings=Array.isArray(d.buildings)?d.buildings.filter(b=>["campfire","tent"].includes(b.type)):[];Object.assign(G.p,d.p||{});Object.assign(G.bag,d.bag||{});G.day=Math.max(1,Number(d.day)||1);G.hour=clamp(Number(d.hour)||8,0,23.99);G.quests=Array.isArray(d.quests)?d.quests:[false,false,false,false];G.lantern=!!d.lantern;G.keys=Object.create(null);hud();draw()}
-function newGame(){if(load()&&G.seed&&!confirm("Start a brand-new world? Your saved world will be replaced."))return;world(Math.floor(Math.random()*0xffffffff));G.started=true;G.paused=false;G.keys=Object.create(null);$("#start").hidden=true;$("#pauseScreen").hidden=true;say("Welcome to Elderglen. Gather wood and stone to begin.");save()}
-function continueGame(){let d=load();if(!d){newGame();return}apply(d);G.started=true;G.paused=false;$("#start").hidden=true;$("#pauseScreen").hidden=true;say("Welcome back, adventurer.");save()}
-function saveQuit(){save();G.started=false;G.paused=false;$("#pauseScreen").hidden=true;$("#start").hidden=false;$("#continue").hidden=!load();$("#newGame").textContent="NEW ADVENTURE"}
-function openCraft(){if(!G.started||G.paused)return;G.keys=Object.create(null);showRecipes();$("#craftModal").hidden=false}
-function pause(){if(!G.started)return;G.paused=true;G.keys=Object.create(null);$("#pauseScreen").hidden=false;$("#pause").textContent="▶"}
-function resume(){G.paused=false;$("#pauseScreen").hidden=true;$("#pause").textContent="Ⅱ";last=performance.now()}
-function showRecipes(){let root=$("#recipes");root.innerHTML="";recipes.forEach(r=>{let card=document.createElement("article");card.className="recipe";let icon=document.createElement("div");icon.className="recipe-icon";icon.textContent=r.icon;let info=document.createElement("div"),h=document.createElement("h3"),p=document.createElement("p"),cost=document.createElement("div");h.textContent=r.name;p.textContent=r.desc;cost.className="cost";Object.entries(r.cost).forEach(([k,v])=>{let s=document.createElement("span");s.textContent=v+" "+k.toUpperCase();cost.append(s)});info.append(h,p,cost);let btn=document.createElement("button");btn.textContent=affordable(r)?(r.repeat?"MAKE ONE":"CRAFT & PLACE"):(r.once&&(r.id==="lantern"?G.bag.lantern:G.buildings.some(b=>b.type===r.id))?"ALREADY MADE":"NEED MORE SUPPLIES");btn.disabled=!affordable(r);btn.addEventListener("click",()=>craft(r.id));card.append(icon,info,btn);root.append(card)})}
-function afford(r){if(r.once&&(r.id==="lantern"?G.bag.lantern:G.buildings.some(b=>b.type===r.id)))return false;return Object.entries(r.cost).every(([k,v])=>G.bag[k]>=v)}
-function craft(id){let r=recipes.find(x=>x.id===id);if(!r||!afford(r))return;Object.entries(r.cost).forEach(([k,v])=>G.bag[k]-=v);if(id==="lantern")G.bag.lantern=true;else if(id==="meal")G.bag.meals++;else{let x=clamp(Math.round(G.p.x)+1,1,W-2),y=clamp(Math.round(G.p.y),1,H-2);if(tile(x,y)===2||G.nodes.some(n=>n.on&&dist(n.x,n.y,x,y)<.8)||G.buildings.some(b=>b.x===x&&b.y===y))x=clamp(Math.round(G.p.x)-1,1,W-2);G.buildings.push({type:id,x,y});if(id==="tent"){G.p.homeX=x+.5;G.p.homeY=y+.5}}$("#craftModal").hidden=true;say(({campfire:"Campfire placed! Rest nearby to recover.",tent:"A cozy tent! This is now your home.",lantern:"Glow lantern crafted. Press L to light it.",meal:"A forest picnic is ready. Press Q to eat."})[id]);beep(770);quest();hud();save()}
-function eat(){if(G.bag.meals){G.bag.meals--;G.p.hunger=Math.min(100,G.p.hunger+38);G.p.energy=Math.min(100,G.p.energy+22);say("A lovely forest picnic. You're feeling better.");beep(540)}else if(G.bag.berries){G.bag.berries--;G.p.hunger=Math.min(100,G.p.hunger+12);say("You ate a handful of sweet berries.")}else say("No snacks in your pockets. Look for berries or craft a picnic.");hud();save()}
-function light(){if(!G.bag.lantern){say("You need to craft a glow lantern first.");return}G.lantern=!G.lantern;say(G.lantern?"Lantern on. Dusk wisps keep their distance.":"Lantern tucked away.");beep(G.lantern?700:430)}
-function quest(){let b=G.bag,f=G.buildings.some(x=>x.type==="campfire"),t=G.buildings.some(x=>x.type==="tent"),sets=[[b.wood>=5,b.stone>=3],[f],[b.crystals>=2,b.lantern],[t]];sets.forEach((s,i)=>{if(s.every(Boolean)&&!G.quests[i]){G.quests[i]=true;b.berries+=i===0?3:i===1?2:i===2?3:0;if(i===3)b.meals++;say("Journal chapter complete! A little reward is yours.");beep(880)}});drawQuest()}
-function drawQuest(){let b=G.bag,f=G.buildings.some(x=>x.type==="campfire"),t=G.buildings.some(x=>x.type==="tent"),all=[["Gather 5 wood",b.wood>=5],["Collect 3 stone",b.stone>=3],["Build your first campfire",f],["Find 2 glowshards",b.crystals>=2],["Craft a glow lantern",b.lantern],["Build a cozy tent",t]],i=G.quests.findIndex(x=>!x);if(i<0)i=3;let names=["A humble beginning","A place to rest","A little light","Home among the trees"],tasks=i===0?all.slice(0,2):i===1?all.slice(2,3):i===2?all.slice(3,5):all.slice(5);$("#chapterNum").textContent="0"+(i+1);$("#chapterName").textContent=names[i];$("#questBar").style.width=(tasks.filter(x=>x[1]).length/tasks.length*100)+"%";$("#quests").innerHTML=tasks.map(x=>'<div class="quest '+(x[1]?"done":"")+'"><span class="check">'+(x[1]?"✓":"")+'</span>'+x[0]+'</div>').join("");$("#campState").innerHTML=f?'<span>♨</span><div><b>Campfire built</b><small>'+(G.rest?"Resting by the fire...":"Your camp is ready. Rest nearby.")+'</small></div>':'<span>♨</span><div><b>No camp yet</b><small>Craft a campfire to make a safe place.</small></div>';$("#rest").disabled=!f;$("#rest").textContent=G.rest?"STOP RESTING":"REST AT CAMP →"}
-function hud(){let p=G.p,b=G.bag;[["spirit",p.spirit],["hunger",p.hunger],["energy",p.energy]].forEach(([id,v])=>{$("#"+id).textContent=Math.round(v);$("#"+id+"Bar").style.width=v+"%"});$("#day").textContent=String(G.day).padStart(2,"0");let h=Math.floor(G.hour),m=Math.floor((G.hour-h)*60);$("#clock").textContent=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+(night()?" ☾":" ☀");$("#weather").textContent=night()?"FIREFLIES & DUSK":G.hour>17?"GOLDEN EVENING":"CLEAR SKIES";["wood","fiber","stone","berries","crystals","meals"].forEach(k=>$("#"+k).textContent=b[k]);let t=tile(p.x,p.y),biome=t===1?"SUNLIT SHORE":p.x>49?"MOONSTONE GLADE":p.y<20?"WHISPERWOOD":"SUNMEADOW";$("#biome").textContent=biome;$("#location").textContent=biome;$("#saveStatus").textContent="WORLD SAVED LOCALLY";drawQuest()}
-function draw(){let now=performance.now(),sx=Math.max(0,Math.floor(G.camX/T)-1),sy=Math.max(0,Math.floor(G.camY/T)-1),ex=Math.min(W,Math.ceil((G.camX+VW)/T)+1),ey=Math.min(H,Math.ceil((G.camY+VH)/T)+1);ctx.clearRect(0,0,VW,VH);for(let y=sy;y<ey;y++)for(let x=sx;x<ex;x++)tileDraw(x,y,Math.floor(x*T-G.camX),Math.floor(y*T-G.camY));G.nodes.forEach(n=>{if(n.on&&n.x>=sx&&n.x<=ex&&n.y>=sy&&n.y<=ey)nodeDraw(n,Math.floor(n.x*T-G.camX),Math.floor(n.y*T-G.camY),now)});G.buildings.forEach(b=>buildingDraw(b,Math.floor(b.x*T-G.camX),Math.floor(b.y*T-G.camY)));G.wisps.forEach(w=>wispDraw(w,Math.floor(w.x*T-G.camX),Math.floor(w.y*T-G.camY),now));playerDraw(Math.floor(G.p.x*T-G.camX-T/2),Math.floor(G.p.y*T-G.camY-T/2),now);lighting();drawMap();let n=nearestNode(),f=building("campfire",2.3),t=building("tent",2.1);if(G.started&&!G.paused&&(n||f||t)){$("#prompt").hidden=false;$("#promptText").textContent=n?"Gather "+n.type:f?"Rest by fire":"Sleep in tent"}else $("#prompt").hidden=true}
-function bind(){ $("#newGame").addEventListener("click",newGame);$("#continue").addEventListener("click",continueGame);$("#pause").addEventListener("click",()=>G.paused?resume():pause());$("#resume").addEventListener("click",resume);$("#quit").addEventListener("click",saveQuit);
-$("#sound").addEventListener("click",()=>{G.sound=!G.sound;$("#sound").textContent=G.sound?"♫":"♪";toast(G.sound?"Sound effects on.":"Sound effects off.")});
-$("#craftOpen").addEventListener("click",openCraft);$("#campCraft").addEventListener("click",openCraft);$("#touchCraft").addEventListener("click",openCraft);$("#touchUse").addEventListener("click",use);$("#touchLight").addEventListener("click",light);
-$("#rest").addEventListener("click",()=>{if(!building("campfire",2.6)){toast("Your campfire needs to be nearby.");return}G.rest=!G.rest;say(G.rest?"Resting by the campfire...":"Back to exploring.");drawQuest()});
-$("#closeCraft").addEventListener("click",()=>$("#craftModal").hidden=true);$("#craftModal").addEventListener("click",e=>{if(e.target.id==="craftModal")$("#craftModal").hidden=true});
-document.addEventListener("keydown",e=>{let k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();if(k==="escape"){if(!$("#craftModal").hidden)$("#craftModal").hidden=true;else if(G.paused)resume();else pause();return}if(!G.started||G.paused||!$("#craftModal").hidden)return;G.keys[k]=true;if(k==="e"&&!e.repeat)use();if(k==="c"&&!e.repeat)openCraft();if(k==="q"&&!e.repeat)eat();if(k==="l"&&!e.repeat)light()});
-document.addEventListener("keyup",e=>G.keys[e.key.toLowerCase()]=false);window.addEventListener("blur",()=>G.keys=Object.create(null));
-$$("[data-dir]").forEach(b=>{let k={up:"w",down:"s",left:"a",right:"d"}[b.dataset.dir];b.addEventListener("pointerdown",e=>{e.preventDefault();if(G.started&&!G.paused)G.keys[k]=true});["pointerup","pointerleave","pointercancel"].forEach(t=>b.addEventListener(t,()=>G.keys[k]=false))});
-canvas.addEventListener("pointerdown",e=>{if(!G.started||G.paused||!$("#craftModal").hidden)return;let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*VW+G.camX,y=(e.clientY-r.top)/r.height*VH+G.camY;if(dist(G.p.x,G.p.y,x/T,y/T)<2)use()});window.addEventListener("beforeunload",save)}
-function frame(now){let dt=Math.min(.05,Math.max(0,(now-(last||now))/1000));last=now;if(G.started&&!G.paused)update(dt);if(G.started)draw();requestAnimationFrame(frame)}
-function init(){let d=load();if(d){$("#continue").hidden=false;$("#newGame").textContent="NEW ADVENTURE";apply(d)}else{world(Math.floor(Math.random()*0xffffffff));G.started=false;$("#newGame").textContent="BEGIN ADVENTURE"}bind();hud();draw();requestAnimationFrame(frame)}
+const colors=["#719b68","#557d65","#c7b17b","#47798b","#8ab49a","#b99b70"];
+const mats={};
+function say(t){const e=$("#worldMessage");e.textContent=t;e.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove("show"),2300)}
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),2200)}
+function beep(freq){if(!G.sound)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;audio=audio||new A();if(audio.state==="suspended")audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type="square";o.frequency.value=freq||520;g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(.022,audio.currentTime+.012);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.09);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.1)}catch(e){}}
+function material(color,roughness=1,extra={}){return new THREE.MeshStandardMaterial(Object.assign({color,roughness,flatShading:true},extra))}
+function box(parent,x,y,z,sx,sy,sz,mat){const mesh=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);mesh.position.set(x,y,z);mesh.castShadow=false;mesh.receiveShadow=false;parent.add(mesh);return mesh}
+function clearGroup(group){while(group.children.length){const child=group.children.pop();if(child.parent)child.parent.remove(child)}}
+function init3D(){
+const canvas=$("#worldCanvas");
+renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:"high-performance"});
+renderer.setPixelRatio(1);renderer.setSize(VW,VH,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NoToneMapping;
+scene=new THREE.Scene();scene.background=new THREE.Color("#8ec1ae");scene.fog=new THREE.Fog("#8ec1ae",23,52);
+const aspect=VW/VH,viewHeight=17.5;
+camera=new THREE.OrthographicCamera(-viewHeight*aspect/2,viewHeight*aspect/2,viewHeight/2,-viewHeight/2,.1,120);
+hemi=new THREE.HemisphereLight("#d9edce","#496149",1.15);scene.add(hemi);
+sun=new THREE.DirectionalLight("#fff0cf",1.25);sun.position.set(-16,28,13);scene.add(sun);
+const fill=new THREE.DirectionalLight("#9ec8d0",.28);fill.position.set(10,12,-18);scene.add(fill);
+mats.grass=material("#719b68");mats.lush=material("#557d65");mats.sand=material("#c7b17b");mats.water=material("#47798b",.5,{roughness:.55,metalness:.03});mats.path=material("#b99b70");mats.trunk=material("#71543e");mats.leaf=material("#3d684e");mats.leaf2=material("#56845c");mats.rock=material("#687b7b");mats.rockLight=material("#98aaa0");mats.berryLeaf=material("#47764e");mats.berry=material("#d86f7d");mats.crystal=material("#6cc7ca",.35,{emissive:"#225f70",emissiveIntensity:.55});mats.mushroom=material("#d9a2b1");mats.stem=material("#d9c9a8");mats.playerBody=material("#a6c77b");mats.playerCloth=material("#e3d8b4");mats.skin=material("#d5a17d");mats.hair=material("#514235");mats.boot=material("#40576a");mats.fire=material("#ff9b58",.3,{emissive:"#ff6a28",emissiveIntensity:1.4});mats.flameCore=material("#ffe29a",.25,{emissive:"#ffb34e",emissiveIntensity:1.7});mats.tent=material("#a7b978");mats.tentEdge=material("#d7c28e");mats.wisp=material("#9de8dc",.3,{emissive:"#58c8cf",emissiveIntensity:1.5});
+G.camTarget=new THREE.Vector3();G.camOffset=new THREE.Vector3(13.5,18,13.5);
+lanternLight=new THREE.PointLight("#f5d990",0,7,2);scene.add(lanternLight);
+const ground=new THREE.Group();ground.name="terrain";scene.add(ground);G.groundGroup=ground;
+G.nodeGroup=new THREE.Group();scene.add(G.nodeGroup);G.buildingGroup=new THREE.Group();scene.add(G.buildingGroup);G.wispGroup=new THREE.Group();scene.add(G.wispGroup);
+playerModel=makePlayer();scene.add(playerModel.group);
+}
+function makePlayer(){
+const group=new THREE.Group();const legs=new THREE.Group();group.add(legs);
+box(group,-.03,.94,0,.54,.67,.38,mats.playerBody);
+box(group,-.03,1.48,0,.48,.48,.43,mats.skin);
+box(group,-.03,1.72,-.01,.52,.2,.46,mats.hair);
+box(group,-.29,1.43,0,.13,.34,.18,mats.hair);
+box(group,-.15,1.0,-.205,.23,.34,.035,mats.playerCloth);
+const leftLeg=box(legs,-.16,.34,0,.2,.48,.22,mats.boot),rightLeg=box(legs,.1,.34,0,.2,.48,.22,mats.boot);
+const leftArm=box(group,-.4,.95,0,.16,.47,.18,mats.skin),rightArm=box(group,.34,.95,0,.16,.47,.18,mats.skin);
+return{group,legs,leftLeg,rightLeg,leftArm,rightArm,moving:false};
+}
+function resetWorldObjects(){clearGroup(G.groundGroup);clearGroup(G.nodeGroup);clearGroup(G.buildingGroup);clearGroup(G.wispGroup);G.nodes=[];G.buildings=[];G.wisps=[]}
+function makeTerrain(){
+const buckets=[[],[],[],[],[],[]];
+for(let z=0;z<H;z++)for(let x=0;x<W;x++)buckets[G.tiles[z][x]].push({x,z});
+const geo=new THREE.BoxGeometry(1,.28,1),dummy=new THREE.Object3D();
+for(let type=0;type<buckets.length;type++){
+const list=buckets[type];if(!list.length)continue;
+const mesh=new THREE.InstancedMesh(geo,mats[type===0?"grass":type===1?"sand":type===2?"water":type===3?"lush":type===4?"grass":"path"],list.length);
+mesh.receiveShadow=false;
+list.forEach((p,i)=>{dummy.position.set(p.x+.5,type===2?-.2:-.14,p.z+.5);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);const base=new THREE.Color(colors[type]||colors[0]);const shade=.88+R.next()*.22;base.multiplyScalar(shade);mesh.setColorAt(i,base)});
+mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;G.groundGroup.add(mesh);
+}
+}
+function makeResource(node){
+const group=new THREE.Group();group.position.set(node.x+.5,0,node.y+.5);node.group=group;
+if(node.type==="tree"){
+box(group,0,.48,0,.3,.96,.3,mats.trunk);
+box(group,0,1.2,0,1.02,.88,1.02,mats.leaf);
+box(group,-.04,1.83,.02,.76,.7,.76,mats.leaf2);
+box(group,.15,1.36,-.12,.34,.32,.34,mats.leaf2);
+}else if(node.type==="rock"){
+box(group,0,.23,0,.78,.46,.7,mats.rock);
+box(group,-.12,.48,-.02,.54,.42,.56,mats.rockLight);
+box(group,.23,.4,.14,.34,.3,.33,mats.rock);
+}else if(node.type==="berry"){
+box(group,0,.28,0,.85,.52,.72,mats.berryLeaf);
+box(group,-.2,.55,0,.42,.35,.42,mats.leaf2);
+box(group,.19,.52,.1,.38,.34,.38,mats.leaf2);
+box(group,-.2,.47,-.19,.14,.14,.14,mats.berry);
+box(group,.19,.43,.23,.14,.14,.14,mats.berry);
+box(group,.04,.26,.29,.13,.13,.13,mats.berry);
+}else if(node.type==="crystal"){
+const crystalGeo=new THREE.OctahedronGeometry(.38,0);
+const crystal=new THREE.Mesh(crystalGeo,mats.crystal);crystal.position.set(0,.48,0);group.add(crystal);
+const small=new THREE.Mesh(new THREE.OctahedronGeometry(.22,0),mats.crystal);small.position.set(.27,.29,.12);group.add(small);
+}else{
+box(group,0,.19,0,.2,.38,.2,mats.stem);
+box(group,0,.43,0,.65,.27,.58,mats.mushroom);
+box(group,-.13,.54,0,.26,.14,.27,mats.mushroom);
+}
+G.nodeGroup.add(group);
+}
+function makeBuilding(building){
+const group=new THREE.Group();group.position.set(building.x+.5,0,building.y+.5);building.group=group;
+if(building.type==="campfire"){
+box(group,-.19,.09,0,.72,.16,.19,mats.trunk).rotation.y=.25;
+box(group,.19,.09,0,.72,.16,.19,mats.trunk).rotation.y=-.25;
+const flame=new THREE.Mesh(new THREE.ConeGeometry(.2,.65,4),mats.fire);flame.position.y=.47;group.add(flame);building.flame=flame;
+const core=new THREE.Mesh(new THREE.ConeGeometry(.1,.38,4),mats.flameCore);core.position.y=.43;group.add(core);
+const light=new THREE.PointLight("#ffb867",1.1,6,2);light.position.y=.7;group.add(light);building.light=light;
+}else{
+const base=box(group,0,.35,0,1.1,.7,.95,mats.tent);
+const roof=new THREE.Mesh(new THREE.ConeGeometry(.83,.94,4),mats.tentEdge);roof.rotation.y=Math.PI/4;roof.position.y=.88;group.add(roof);
+box(group,0,.25,-.486,.34,.5,.03,mats.trunk);
+}
+G.buildingGroup.add(group);
+}
+function makeWisp(){
+const group=new THREE.Group();const orb=new THREE.Mesh(new THREE.OctahedronGeometry(.24,0),mats.wisp);group.add(orb);
+const glow=new THREE.PointLight("#86e6df",.5,3,2);group.add(glow);
+return{group,phase:R.next()*6.28,x:0,z:0};
+}
+function generateWorld(seed){
+resetWorldObjects();G.seed=seed>>>0;R.seed(G.seed);G.tiles=[];
+for(let z=0;z<H;z++){const row=[];for(let x=0;x<W;x++){
+const dx=(x-36)/37,dz=(z-36)/37,r=Math.hypot(dx,dz),wave=Math.sin(x*.23+seed*.00003)*.035+Math.cos(z*.19-seed*.00002)*.035,n=R.next();let t=0;
+if(r>.99+wave)t=2;else if(r>.88+wave)t=1;else if(n>.9)t=4;else if(n<.1)t=3;
+const pathX=36+(z-36)*.19+Math.sin(z*.17)*2;if(Math.abs(x-pathX)<.85&&t!==2)t=5;
+if((x-17)*(x-17)+(z-18)*(z-18)<12&&t!==1)t=2;
+if((x-53)*(x-53)+(z-22)*(z-22)<8&&t!==1)t=2;
+row.push(t);
+}G.tiles.push(row)}
+G.p={x:36.5,z:36.5,spirit:100,hunger:100,energy:100,homeX:36.5,homeZ:36.5};
+G.bag={wood:0,fiber:0,stone:0,berries:0,crystals:0,meals:0,lantern:false,mushrooms:0};
+G.day=1;G.hour=8;G.quests=[false,false,false,false];G.lantern=false;G.rest=false;G.wispTimer=8;G.camTarget.set(G.p.x,0,G.p.z);
+for(let z=0;z<H;z++)for(let x=0;x<W;x++){
+if([1,2].includes(G.tiles[z][x])||dist(x,z,36,36)<5)continue;
+const n=R.next();let type=null;
+if(n<.043)type="tree";else if(n<.062)type="rock";else if(n<.086)type="berry";else if(n<.09&&x>43)type="crystal";else if(n<.105)type="mushroom";
+if(type){const node={x,z,type,on:true,respawn:0,phase:R.next()*6.28};G.nodes.push(node);makeResource(node)}
+}
+makeTerrain();G.cameraTarget.set(G.p.x,0,G.p.z);$("#seedLabel").textContent=G.seed.toString(36).toUpperCase().slice(-6);
+if(playerModel)playerModel.group.position.set(G.p.x,0,G.p.z);
+hud();drawMiniMap();
+}
+function tileAt(x,z){x=Math.floor(x);z=Math.floor(z);if(x<0||z<0||x>=W||z>=H)return 2;return G.tiles[z][x]}
+function blocks(node){return node.on&&["tree","rock","crystal"].includes(node.type)}
+function canMove(x,z){if(tileAt(x,z)===2)return false;for(const n of G.nodes)if(blocks(n)&&dist(x,z,n.x+.5,n.y+.5)<.58)return false;return true}
+function nearestNode(max=1.55){let found=null,best=max;for(const n of G.nodes){if(!n.on)continue;const d=dist(G.p.x,G.p.z,n.x+.5,n.y+.5);if(d<best){found=n;best=d}}return found}
+function nearestBuilding(type,max=2){let found=null,best=max;for(const b of G.buildings){if(type&&b.type!==type)continue;const d=dist(G.p.x,G.p.z,b.x+.5,b.y+.5);if(d<best){found=b;best=d}}return found}
+function update(dt){
+if(!G.started||G.paused||!$("#craftModal").hidden)return;
+const p=G.p;let vx=0,vz=0;
+if(G.keys.w||G.keys.arrowup)vz--;if(G.keys.s||G.keys.arrowdown)vz++;if(G.keys.a||G.keys.arrowleft)vx--;if(G.keys.d||G.keys.arrowright)vx++;
+const moving=!!(vx||vz);
+if(moving){const len=Math.hypot(vx,vz);vx/=len;vz/=len;const hurry=G.keys.shift&&p.energy>1,speed=hurry?5.8:4,nx=p.x+vx*speed*dt,nz=p.z+vz*speed*dt;if(canMove(nx,p.z))p.x=nx;if(canMove(p.x,nz))p.z=nz;if(hurry)p.energy=Math.max(0,p.energy-dt*6);G.rest=false}
+else if(G.rest&&nearestBuilding("campfire",2.5)){p.energy=Math.min(100,p.energy+dt*13);p.spirit=Math.min(100,p.spirit+dt*1.7)}
+else{G.rest=false;p.energy=Math.min(100,p.energy+dt*.8)}
+if(G.lantern&&night())p.energy=Math.max(0,p.energy-dt*.13);
+p.hunger=Math.max(0,p.hunger-dt*.018);if(p.hunger<=0){p.spirit=Math.max(0,p.spirit-dt*.22);p.energy=Math.max(0,p.energy-dt*.4)}
+G.hour+=dt*.055;if(G.hour>=24){G.hour-=24;G.day++;say("A new day begins in Elderglen.");G.nodes.forEach(n=>{if(!n.on&&n.respawn&&G.day>=n.respawn){n.on=true;n.group.visible=true}});checkQuests()}
+G.nodes.forEach(n=>{if(!n.on&&n.respawn&&G.day>=n.respawn){n.on=true;n.group.visible=true}});
+updateWisps(dt);
+if(p.spirit<=0){p.spirit=55;p.energy=35;p.x=p.homeX;p.z=p.homeZ;G.wisps.forEach(w=>G.wispGroup.remove(w.group));G.wisps=[];say("The forest guides you safely back to camp. Take a moment to rest.")}
+const target=new THREE.Vector3(p.x,0,p.z);G.camTarget.lerp(target,Math.min(1,dt*5));
+const offset=G.camOffset;const desired=G.camTarget.clone().add(offset);camera.position.lerp(desired,Math.min(1,dt*4));camera.lookAt(G.camTarget);
+playerModel.group.position.set(p.x,0,p.z);playerModel.moving=moving;const bob=moving?Math.sin(performance.now()/85)*.045:0;playerModel.group.position.y=Math.max(0,bob);
+playerModel.leftLeg.rotation.x=moving?Math.sin(performance.now()/95)*.45:0;playerModel.rightLeg.rotation.x=moving?-Math.sin(performance.now()/95)*.45:0;
+playerModel.leftArm.rotation.x=moving?-Math.sin(performance.now()/95)*.25:0;playerModel.rightArm.rotation.x=moving?Math.sin(performance.now()/95)*.25:0;
+lanternLight.position.set(p.x+.35,1.2,p.z+.15);lanternLight.intensity=G.lantern&&G.bag.lantern?1.5:0;
+for(const b of G.buildings)if(b.type==="campfire"&&b.flame){b.flame.scale.setScalar(1+Math.sin(performance.now()/110)*.09);b.light.intensity=.85+Math.sin(performance.now()/170)*.2}
+G.hud+=dt;G.save+=dt;if(G.hud>.2){hud();G.hud=0}if(G.save>12){saveGame();G.save=0}
+}
+function updateWisps(dt){
+if(!night()){G.wisps.forEach(w=>G.wispGroup.remove(w.group));G.wisps=[];return}
+G.wispTimer-=dt;if(G.wispTimer<=0&&G.wisps.length<4){G.wispTimer=8+R.next()*9;for(let i=0;i<15;i++){const a=R.next()*Math.PI*2,r=9+R.next()*5,x=clamp(Math.floor(G.p.x+Math.cos(a)*r),2,W-3),z=clamp(Math.floor(G.p.z+Math.sin(a)*r),2,H-3);if(tileAt(x,z)!==2){const w=makeWisp();w.x=x+.5;w.z=z+.5;w.group.position.set(w.x,.75,w.z);G.wisps.push(w);G.wispGroup.add(w.group);break}}}
+for(let i=G.wisps.length-1;i>=0;i--){const w=G.wisps[i],dx=G.p.x-w.x,dz=G.p.z-w.z,d=Math.hypot(dx,dz)||1;w.phase+=dt*2;const lit=(G.lantern&&G.bag.lantern&&d<6)||G.buildings.some(b=>b.type==="campfire"&&dist(b.x+.5,b.y+.5,w.x,w.z)<4);const dir=lit?-1:d<13?1:0,speed=lit?2.1:.7;w.x+=dx/d*speed*dir*dt+Math.sin(w.phase)*.18*dt;w.z+=dz/d*speed*dir*dt+Math.cos(w.phase*.7)*.18*dt;w.group.position.set(w.x,.8+Math.sin(w.phase*2)*.12,w.z);if(d<.62&&!lit){G.wispGroup.remove(w.group);G.wisps.splice(i,1);G.p.spirit=Math.max(0,G.p.spirit-18);G.p.energy=Math.max(0,G.p.energy-13);G.p.x=G.p.homeX;G.p.z=G.p.homeZ;say("A dusk wisp startled you. Your camp is a safe place to recover.")}}
+}
+function interact(){
+if(!G.started||G.paused||!$("#craftModal").hidden)return;
+const n=nearestNode();
+if(n){if(G.p.energy<3){say("You're tired. Rest near a campfire first.");return}
+G.p.energy=Math.max(0,G.p.energy-3);n.on=false;n.group.visible=false;n.respawn=G.day+(n.type==="berry"?1:3);
+const drops={tree:{wood:3,fiber:1},rock:{stone:3},berry:{berries:2},crystal:{crystals:1},mushroom:{mushrooms:1}}[n.type];Object.entries(drops).forEach(([k,v])=>G.bag[k]+=v);
+say(({tree:"Gathered 3 wood and 1 fiber.",rock:"Collected 3 stone.",berry:"Picked 2 sweet berries.",crystal:"Found a glowing shard!",mushroom:"Found a mooncap mushroom."})[n.type]);beep(620);checkQuests();hud();saveGame();return}
+if(nearestBuilding("campfire",2.3)){G.rest=!G.rest;say(G.rest?"Resting by the fire. Your spirit and energy are returning.":"You leave the warmth of the campfire.");hud();return}
+const tent=nearestBuilding("tent",2.1);if(tent){G.p.homeX=tent.x+.5;G.p.homeZ=tent.y+.5;G.hour=7;G.day++;G.p.energy=100;G.p.spirit=100;G.p.hunger=Math.max(25,G.p.hunger);G.wisps.forEach(w=>G.wispGroup.remove(w.group));G.wisps=[];say("You had a peaceful rest. A fresh morning awaits.");checkQuests();saveGame();hud();return}
+say("Nothing close enough. Look for trees, rocks and berry bushes.")
+}
+const recipes=[
+{id:"campfire",name:"Campfire",icon:"♨",desc:"A warm home base. Rest nearby to restore spirit and energy.",cost:{wood:5,stone:3},once:true},
+{id:"tent",name:"Cozy tent",icon:"⌂",desc:"Set a home point and sleep safely through the night.",cost:{wood:8,fiber:5},once:true},
+{id:"lantern",name:"Glow lantern",icon:"✧",desc:"Its gentle light keeps dusk wisps at a distance.",cost:{wood:2,crystals:2},once:true},
+{id:"meal",name:"Forest picnic",icon:"✿",desc:"A hearty snack. Eat it to restore hunger and energy.",cost:{berries:3},repeat:true}
+];
+function canCraft(r){if(r.once&&(r.id==="lantern"?G.bag.lantern:G.buildings.some(b=>b.type===r.id)))return false;return Object.entries(r.cost).every(([k,v])=>G.bag[k]>=v)}
+function renderRecipes(){const root=$("#recipeGrid");root.innerHTML="";recipes.forEach(r=>{const card=document.createElement("article");card.className="recipe-card";const icon=document.createElement("div");icon.className="recipe-art";icon.textContent=r.icon;const info=document.createElement("div"),title=document.createElement("h3"),desc=document.createElement("p"),cost=document.createElement("div");title.textContent=r.name;desc.textContent=r.desc;cost.className="recipe-cost";Object.entries(r.cost).forEach(([k,v])=>{const s=document.createElement("span");s.textContent=v+" "+k.toUpperCase();cost.appendChild(s)});info.append(title,desc,cost);const button=document.createElement("button");button.textContent=canCraft(r)?(r.repeat?"MAKE ONE":"CRAFT & PLACE"):(r.once&&(r.id==="lantern"?G.bag.lantern:G.buildings.some(b=>b.type===r.id))?"ALREADY MADE":"NEED MORE SUPPLIES");button.disabled=!canCraft(r);button.addEventListener("click",()=>craft(r.id));card.append(icon,info,button);root.appendChild(card)})}
+function findBuildSpot(){const offsets=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1],[2,0],[-2,0],[0,2],[0,-2]];for(const [dx,dz] of offsets){const x=clamp(Math.floor(G.p.x)+dx,1,W-2),z=clamp(Math.floor(G.p.z)+dz,1,H-2);if(tileAt(x,z)===2||G.nodes.some(n=>n.on&&dist(n.x+.5,n.y+.5,x+.5,z+.5)<.75)||G.buildings.some(b=>b.x===x&&b.y===z))continue;return{x,z}}return null}
+function craft(id){const recipe=recipes.find(r=>r.id===id);if(!recipe||!canCraft(recipe))return;Object.entries(recipe.cost).forEach(([k,v])=>G.bag[k]-=v);
+if(id==="lantern")G.bag.lantern=true;else if(id==="meal")G.bag.meals++;else{const spot=findBuildSpot();if(!spot){say("There isn't a clear place to build nearby.");Object.entries(recipe.cost).forEach(([k,v])=>G.bag[k]+=v);return}const building={type:id,x:spot.x,y:spot.z};G.buildings.push(building);makeBuilding(building);if(id==="tent"){G.p.homeX=spot.x+.5;G.p.homeZ=spot.z+.5}}
+$("#craftModal").hidden=true;say(({campfire:"Campfire placed! Rest nearby to recover.",tent:"A cozy tent! This is now your home.",lantern:"Glow lantern crafted. Press L to light it.",meal:"A forest picnic is ready. Press Q to eat."})[id]);beep(760);checkQuests();hud();saveGame()}
+function eatMeal(){if(G.bag.meals>0){G.bag.meals--;G.p.hunger=Math.min(100,G.p.hunger+38);G.p.energy=Math.min(100,G.p.energy+22);say("A lovely forest picnic. You're feeling better.");beep(540)}else if(G.bag.berries>0){G.bag.berries--;G.p.hunger=Math.min(100,G.p.hunger+12);say("You ate a handful of sweet berries.")}else say("No snacks in your pockets. Look for berry bushes or craft a picnic.");hud();saveGame()}
+function toggleLantern(){if(!G.bag.lantern){say("You need to craft a glow lantern first.");return}G.lantern=!G.lantern;say(G.lantern?"Lantern on. The dusk wisps keep their distance.":"Lantern tucked away.");beep(G.lantern?700:430)}
+function checkQuests(){const b=G.bag,fire=G.buildings.some(x=>x.type==="campfire"),tent=G.buildings.some(x=>x.type==="tent"),sets=[[b.wood>=5,b.stone>=3],[fire],[b.crystals>=2,!!b.lantern],[tent]];sets.forEach((list,i)=>{if(list.every(Boolean)&&!G.quests[i]){G.quests[i]=true;b.berries+=i===0?3:i===1?2:i===2?3:0;if(i===3)b.meals++;say("Journal chapter complete! A little reward is yours.");beep(880)}});renderQuest()}
+function renderQuest(){const b=G.bag,fire=G.buildings.some(x=>x.type==="campfire"),tent=G.buildings.some(x=>x.type==="tent"),all=[["Gather 5 wood",b.wood>=5],["Collect 3 stone",b.stone>=3],["Build your first campfire",fire],["Find 2 glowshards",b.crystals>=2],["Craft a glow lantern",b.lantern],["Build a cozy tent",tent]],next=G.quests.findIndex(x=>!x),i=next<0?3:next,names=["A humble beginning","A place to rest","A little light","Home among the trees"],tasks=i===0?all.slice(0,2):i===1?all.slice(2,3):i===2?all.slice(3,5):all.slice(5);$("#questStep").textContent="0"+(i+1);$("#questStepName").textContent=names[i];$("#questProgressBar").style.width=(tasks.filter(t=>t[1]).length/tasks.length*100)+"%";$("#questList").innerHTML=tasks.map(t=>'<div class="quest-item '+(t[1]?"done":"")+'"><span class="quest-check">'+(t[1]?"✓":"")+'</span><span>'+t[0]+'</span></div>').join("");$("#campStatus").innerHTML=fire?'<span>♨</span><div><b>Campfire built</b><small>'+(G.rest?"Resting by the fire...":"Your camp is ready. Rest nearby.")+'</small></div>':'<span>♨</span><div><b>No camp yet</b><small>Craft a campfire to make a safe place.</small></div>';$("#restButton").disabled=!fire;$("#restButton").textContent=G.rest?"STOP RESTING":"REST AT CAMP →"}
+function hud(){const p=G.p,b=G.bag;[["spirit",p.spirit],["hunger",p.hunger],["energy",p.energy]].forEach(([k,v])=>{$("#"+k+"Meter").style.width=v+"%";$("#"+k+"Value").textContent=Math.round(v)});$("#dayNumber").textContent=String(G.day).padStart(2,"0");const h=Math.floor(G.hour),m=Math.floor((G.hour-h)*60);$("#clockText").textContent=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");$("#timeIcon").textContent=night()?"☾":G.hour>17?"☼":"☀";$("#weatherLabel").textContent=night()?"FIREFLIES & DUSK":G.hour>17?"GOLDEN EVENING":"CLEAR SKIES";["wood","fiber","stone","berries","crystals","meals"].forEach(k=>$("#"+k+"Count").textContent=b[k]);const t=tileAt(p.x,p.z),biome=t===1?"SUNLIT SHORE":p.x>49?"MOONSTONE GLADE":p.z<20?"WHISPERWOOD":"SUNMEADOW";$("#biomeName").textContent=biome;$("#locationLabel").textContent=biome;$("#saveLabel").textContent="WORLD SAVED LOCALLY";renderQuest()}
+function hash(x,z){let n=(x*374761393+z*668265263+G.seed*1442695041)|0;n=Math.imul(n^(n>>>13),1274126177);return(n^(n>>>16))>>>0}
+function updateLighting(){const daylight=clamp((Math.sin((G.hour-6)/24*Math.PI*2)+1)/2,0,1),nightFactor=1-daylight;hemi.intensity=.48+daylight*.78;sun.intensity=.16+daylight*1.2;sun.color.set(daylight>.45?"#fff0ce":"#8b9bc9");const sky=new THREE.Color().lerpColors(new THREE.Color("#18263f"),new THREE.Color("#91c4ad"),daylight);scene.background.copy(sky);scene.fog.color.copy(sky);scene.fog.near=22;scene.fog.far=52;scene.fog.density=undefined;renderer.setClearColor(sky);if(G.lantern&&G.bag.lantern)lanternLight.intensity=1.35;else lanternLight.intensity=0}
+function drawMiniMap(){const c=$("#minimap"),m=c.getContext("2d"),s=2;m.clearRect(0,0,144,144);for(let z=0;z<H;z++)for(let x=0;x<W;x++){m.fillStyle=colors[G.tiles[z][x]]||colors[0];m.fillRect(x*s,z*s,s,s)}G.buildings.forEach(b=>{m.fillStyle=b.type==="campfire"?"#ffd27e":"#d7c48d";m.fillRect(b.x*s,b.y*s,3,3)});m.fillStyle="#f7e8a6";m.fillRect(G.p.x*s-2,G.p.z*s-2,4,4)}
+function render(){if(!renderer)return;updateLighting();renderer.render(scene,camera);drawMiniMap();const n=nearestNode(),f=nearestBuilding("campfire",2.3),t=nearestBuilding("tent",2.1);if(G.started&&!G.paused&&(n||f||t)){$("#interactionPrompt").hidden=false;$("#interactionText").textContent=n?"Gather "+n.type:f?"Rest by fire":"Sleep in tent"}else $("#interactionPrompt").hidden=true}
+function saveData(){return{seed:G.seed,nodes:G.nodes.map(n=>({on:n.on,respawn:n.respawn})),buildings:G.buildings.map(b=>({type:b.type,x:b.x,y:b.y})),p:G.p,bag:G.bag,day:G.day,hour:G.hour,quests:G.quests,lantern:G.lantern}}
+function saveGame(){try{if(!G.seed)return;localStorage.setItem(SAVE_KEY,JSON.stringify(saveData()));$("#saveLabel").textContent="WORLD SAVED LOCALLY"}catch(e){$("#saveLabel").textContent="SAVE STORAGE FULL"}}
+function loadGame(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");return d&&d.seed?d:null}catch(e){return null}}
+function applySave(d){generateWorld(d.seed);if(Array.isArray(d.nodes))d.nodes.forEach((s,i)=>{const n=G.nodes[i];if(n){n.on=s.on!==false;n.respawn=Number(s.respawn)||0;n.group.visible=n.on}});G.buildings=Array.isArray(d.buildings)?d.buildings.filter(b=>["campfire","tent"].includes(b.type)&&Number.isFinite(b.x)&&Number.isFinite(b.y)):[];G.buildings.forEach(makeBuilding);Object.assign(G.p,d.p||{});Object.assign(G.bag,d.bag||{});G.day=Math.max(1,Number(d.day)||1);G.hour=clamp(Number(d.hour)||8,0,23.99);G.quests=Array.isArray(d.quests)?d.quests.slice(0,4):[false,false,false,false];G.lantern=!!d.lantern;G.keys=Object.create(null);G.p.homeZ=Number.isFinite(G.p.homeZ)?G.p.homeZ:G.p.z;hud();draw()}
+function newWorld(){if(loadGame()&&G.seed&&!window.confirm("Start a brand-new world? Your saved world will be replaced."))return;generateWorld(Math.floor(Math.random()*0xffffffff));G.started=true;G.paused=false;G.keys=Object.create(null);$("#startOverlay").hidden=true;$("#pauseOverlay").hidden=true;say("Welcome to Elderglen. Gather wood and stone to begin.");saveGame()}
+function continueWorld(){const saved=loadGame();if(!saved){newWorld();return}applySave(saved);G.started=true;G.paused=false;$("#startOverlay").hidden=true;$("#pauseOverlay").hidden=true;say("Welcome back, adventurer.");saveGame()}
+function openCraft(){if(!G.started||G.paused)return;G.keys=Object.create(null);renderRecipes();$("#craftModal").hidden=false}
+function pauseGame(){if(!G.started)return;G.paused=true;G.keys=Object.create(null);$("#pauseOverlay").hidden=false;$("#pauseButton").textContent="▶"}
+function resumeGame(){G.paused=false;$("#pauseOverlay").hidden=true;$("#pauseButton").textContent="Ⅱ";lastFrame=performance.now()}
+function initEvents(){
+$("#startButton").addEventListener("click",newWorld);$("#continueButton").addEventListener("click",continueWorld);$("#pauseButton").addEventListener("click",()=>G.paused?resumeGame():pauseGame());$("#resumeButton").addEventListener("click",resumeGame);
+$("#saveQuitButton").addEventListener("click",()=>{saveGame();G.started=false;G.paused=false;$("#pauseOverlay").hidden=true;$("#startOverlay").hidden=false;$("#continueButton").hidden=!loadGame();$("#startButton").textContent="NEW ADVENTURE"});
+$("#soundButton").addEventListener("click",()=>{G.sound=!G.sound;$("#soundButton").textContent=G.sound?"♫":"♪";toast(G.sound?"Sound effects on.":"Sound effects off.");if(G.sound)beep(700)});
+$("#craftOpen").addEventListener("click",openCraft);$("#craftFromCamp").addEventListener("click",openCraft);$("#touchCraft").addEventListener("click",openCraft);$("#touchInteract").addEventListener("click",interact);$("#touchLantern").addEventListener("click",toggleLantern);
+$("#restButton").addEventListener("click",()=>{if(!nearestBuilding("campfire",2.6)){toast("Your campfire needs to be nearby.");return}G.rest=!G.rest;say(G.rest?"Resting by the campfire...":"Back to exploring.");renderQuest()});
+$$("[data-close-modal]").forEach(b=>b.addEventListener("click",()=>$("#"+b.dataset.closeModal).hidden=true));$("#craftModal").addEventListener("click",e=>{if(e.target.id==="craftModal")$("#craftModal").hidden=true});
+document.addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();if(k==="escape"){if(!$("#craftModal").hidden)$("#craftModal").hidden=true;else if(!G.paused)pauseGame();else resumeGame();return}if(!G.started||G.paused||!$("#craftModal").hidden)return;G.keys[k]=true;if(k==="e"&&!e.repeat)interact();if(k==="c"&&!e.repeat)openCraft();if(k==="q"&&!e.repeat)eatMeal();if(k==="l"&&!e.repeat)toggleLantern()});
+document.addEventListener("keyup",e=>{G.keys[e.key.toLowerCase()]=false});window.addEventListener("blur",()=>{G.keys=Object.create(null)});
+$$("[data-dir]").forEach(b=>{const k=({up:"w",down:"s",left:"a",right:"d"})[b.dataset.dir];b.addEventListener("pointerdown",e=>{e.preventDefault();if(G.started&&!G.paused)G.keys[k]=true});["pointerup","pointerleave","pointercancel"].forEach(t=>b.addEventListener(t,()=>{G.keys[k]=false}))});
+window.addEventListener("beforeunload",saveGame)
+}
+function frame(now){const dt=Math.min(.05,Math.max(0,(now-(lastFrame||now))/1000));lastFrame=now;if(G.started&&!G.paused)update(dt);render();requestAnimationFrame(frame)}
+async function init(){try{THREE=await import(THREE_URL);init3D();const saved=loadGame();if(saved){$("#continueButton").hidden=false;$("#startButton").textContent="NEW ADVENTURE";applySave(saved)}else{generateWorld(Math.floor(Math.random()*0xffffffff));G.started=false;$("#startButton").textContent="BEGIN ADVENTURE"}initEvents();hud();render();requestAnimationFrame(frame)}catch(error){console.error("Pixazy 3D failed to initialize:",error);$("#startOverlay").hidden=false;$("#startButton").textContent="3D WORLD FAILED TO LOAD";$("#startButton").disabled=true;$("#startButton").title="Check the browser console and CDN connection";$("#startOverlay").querySelector("p").textContent="The 3D engine could not start. Check your internet connection and reload the page."}}
 init();
 })();

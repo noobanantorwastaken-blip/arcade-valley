@@ -1,22 +1,70 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17243a"><meta name="description" content="Pixazy: Elderglen. Explore a pixel-art fantasy wilderness, gather supplies and build a home."><title>Pixazy: Elderglen</title><link rel="icon" href="/pixazy.svg"><link rel="stylesheet" href="/pixazy.css"></head>
-<body><header class="topbar"><a class="brand" href="/"><span class="mark">✦</span><span>PIXAZY <b>:</b> ELDERGLEN<small>AN OPEN-WORLD PIXEL ADVENTURE</small></span></a><div class="status"><i></i> THE WILDS ARE AWAKE</div><div class="top-actions"><span class="day">DAY <b id="day">01</b></span><span class="clock" id="clock">08:00 ☀</span><button id="sound" title="Toggle sound">♫</button><button id="pause">Ⅱ</button></div></header>
-<main class="layout"><section class="play-area">
-<div class="stats"><div><span>✦ SPIRIT</span><i><b id="spiritBar"></b></i><strong id="spirit">100</strong></div><div><span>♡ HUNGER</span><i><b id="hungerBar"></b></i><strong id="hunger">100</strong></div><div><span>⚡ ENERGY</span><i><b id="energyBar"></b></i><strong id="energy">100</strong></div><label id="biome">SUNMEADOW</label></div>
-<section class="world-frame"><div class="world-top"><span>◆ ELDERGLEN WILDERNESS</span><span id="weather">CLEAR SKIES</span></div><div class="world" id="world">
-<canvas id="game" width="960" height="600" aria-label="Pixel fantasy survival world"></canvas><span class="location" id="location">SUNMEADOW</span><div class="map"><small>WORLD MAP</small><canvas id="map" width="144" height="144"></canvas></div><div class="prompt" id="prompt" hidden><kbd>E</kbd><span id="promptText">Gather</span></div><div class="message" id="message"></div>
-<div class="overlay" id="start"><section class="start-card"><div class="sigil">✧</div><small>A NEW WORLD IS WAITING</small><h1>ELDER<span>GLEN</span></h1><p>A quiet meadow. An ancient forest. A thousand little things to discover.</p><div class="features">✿ GATHER　⌂ BUILD　✦ EXPLORE</div><button id="newGame" class="primary">BEGIN ADVENTURE →</button><button id="continue" class="link" hidden>Continue saved world</button><small class="controls">WASD / ARROWS TO MOVE · E TO INTERACT</small></section></div>
-<div class="overlay" id="pauseScreen" hidden><section class="start-card"><small>TAKE A BREATHER</small><h2>PAUSED</h2><p>Your world is waiting right where you left it.</p><button id="resume" class="primary">BACK TO THE WORLD</button><button id="quit" class="link">SAVE & RETURN TO TITLE</button></section></div>
-</div><div class="world-bottom"><span>● AUTOSAVE ON</span><span id="saveStatus">WORLD READY</span><span>SEED <b id="seed">------</b></span></div></section>
-<div class="inventory-row"><strong>POCKETS<small>YOUR SUPPLIES</small></strong><div class="items"><div>▧ <b id="wood">0</b><small>WOOD</small></div><div>♧ <b id="fiber">0</b><small>FIBER</small></div><div>◆ <b id="stone">0</b><small>STONE</small></div><div>● <b id="berries">0</b><small>BERRIES</small></div><div>✧ <b id="crystals">0</b><small>GLOWSHARDS</small></div><div>♨ <b id="meals">0</b><small>MEALS</small></div></div><button id="craftOpen" class="primary craft-btn">✚ CRAFT</button></div>
-<div class="mobile-controls"><div class="dpad"><button data-dir="up">▲</button><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div><div><button id="touchUse">E · USE</button><button id="touchCraft">✚ CRAFT</button><button id="touchLight">✧ LIGHT</button></div></div>
-<div class="hints"><span><kbd>WASD</kbd> MOVE</span><span><kbd>E</kbd> GATHER / USE</span><span><kbd>C</kbd> CRAFT</span><span><kbd>Q</kbd> EAT</span><span><kbd>L</kbd> LANTERN</span><span><kbd>SHIFT</kbd> HUSTLE</span></div>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17243a">
+<meta name="description" content="Pixazy: Elderglen. Explore a 3D pixelated fantasy wilderness, gather supplies, craft a camp and discover the secrets of the forest.">
+<title>Pixazy: Elderglen — A tiny world, a big adventure</title>
+<link rel="icon" href="/pixazy.svg" type="image/svg+xml"><link rel="stylesheet" href="/pixazy.css">
+</head><body>
+<header class="topbar">
+<a class="brand" href="/" aria-label="Pixazy Elderglen"><span class="brand-mark"><i></i><i></i><i></i><i></i></span><span class="brand-copy">PIXAZY <b>:</b> ELDERGLEN<small>AN OPEN-WORLD PIXEL ADVENTURE</small></span></a>
+<div class="world-status"><i></i><span>THE WILDS ARE AWAKE</span></div>
+<div class="topbar-right"><div class="day-chip"><span>DAY</span><b id="dayNumber">01</b></div><div class="time-chip"><span id="timeIcon">☀</span><b id="clockText">08:00</b></div><button class="top-icon" id="soundButton" title="Toggle sound" aria-label="Toggle sound">♫</button><button class="top-icon" id="pauseButton" title="Pause game" aria-label="Pause game">Ⅱ</button></div>
+</header>
+<main class="game-layout"><section class="game-column">
+<div class="stats-row">
+<div class="stat-card"><span class="stat-symbol">✦</span><div class="stat-copy"><small>SPIRIT</small><div class="meter"><i id="spiritMeter"></i></div></div><b id="spiritValue">100</b></div>
+<div class="stat-card hunger-card"><span class="stat-symbol">♡</span><div class="stat-copy"><small>HUNGER</small><div class="meter"><i id="hungerMeter"></i></div></div><b id="hungerValue">100</b></div>
+<div class="stat-card energy-card"><span class="stat-symbol">⚡</span><div class="stat-copy"><small>ENERGY</small><div class="meter"><i id="energyMeter"></i></div></div><b id="energyValue">100</b></div>
+<div class="biome-chip"><i></i><span id="biomeName">SUNMEADOW</span></div>
+</div>
+<section class="world-frame">
+<div class="world-topline"><span><i class="live-pixel"></i> ELDERGLEN WILDERNESS · 3D VOXEL WORLD</span><span id="weatherLabel">CLEAR SKIES</span></div>
+<div class="world-wrap" id="worldWrap">
+<canvas id="worldCanvas" width="480" height="300" aria-label="3D pixelated fantasy survival world"></canvas>
+<div class="world-overlay top-left-hint" id="locationLabel">SUNMEADOW MEADOWS</div>
+<div class="minimap-wrap"><div class="minimap-title">WORLD MAP <span>●</span></div><canvas id="minimap" width="144" height="144"></canvas></div>
+<div class="world-message" id="worldMessage" aria-live="polite"></div>
+<div class="interaction-prompt" id="interactionPrompt" hidden><kbd>E</kbd><span id="interactionText">Gather</span></div>
+<div class="start-overlay" id="startOverlay"><div class="start-card">
+<div class="start-emblem">✦<i></i></div><div class="eyebrow">A NEW WORLD IS WAITING</div><h1>ELDER<span>GLEN</span></h1>
+<p>A quiet meadow. An ancient forest. A thousand little things to discover.</p>
+<div class="start-features"><span>✿ GATHER</span><span>⌂ BUILD</span><span>✧ EXPLORE</span></div>
+<button class="pixel-button primary start-button" id="startButton">BEGIN ADVENTURE <b>→</b></button>
+<button class="continue-button" id="continueButton" hidden>Continue saved world</button>
+<small>WASD / ARROWS TO MOVE · E TO INTERACT</small>
+</div></div>
+<div class="pause-overlay" id="pauseOverlay" hidden><div class="pause-card"><div class="eyebrow">TAKE A BREATHER</div><h2>PAUSED</h2><p>Your world is waiting right where you left it.</p><button class="pixel-button primary" id="resumeButton">BACK TO THE WORLD</button><button class="soft-button" id="saveQuitButton">SAVE & RETURN TO TITLE</button></div></div>
+</div>
+<div class="world-footer"><span><i></i> AUTOSAVE ON</span><span id="saveLabel">WORLD READY</span><span>SEED <b id="seedLabel">------</b></span></div>
 </section>
-<aside class="side">
-<section class="panel"><header><div><small>YOUR FIRST STEPS</small><h2>FIELD JOURNAL</h2></div><span>✎</span></header><p>The old forest has plenty to offer. Start small, adventurer.</p><div class="chapter"><b id="chapterNum">01</b><strong id="chapterName">A humble beginning</strong><i><b id="questBar"></b></i></div><div id="quests" class="quests"></div><footer>✧ Explorer's blessing <small>Complete chapters to earn supplies.</small></footer></section>
-<section class="panel"><header><div><small>AROUND YOU</small><h2>WORLD NOTES</h2></div><span>✿</span></header><div class="note">🌲 <div><b>Whisperwood</b><small>Tall trees and soft footsteps.</small></div></div><div class="note">💎 <div><b>Moonstone Hollow</b><small>Glowshards sparkle after dusk.</small></div></div><div class="note">🫐 <div><b>Berry patches</b><small>A good snack for the road.</small></div></div></section>
-<section class="panel"><header><div><small>MAKE A LITTLE HOME</small><h2>YOUR CAMP</h2></div><span>⌂</span></header><div id="campState" class="camp">♨ <div><b>No camp yet</b><small>Craft a campfire to make a safe place.</small></div></div><button id="rest" class="side-button" disabled>REST AT CAMP →</button><button id="campCraft" class="side-button alt">OPEN CRAFTING ＋</button></section>
-<div class="tip">✦ <p><b>Little hint</b><br>Gather wood and stone first. You can build your first campfire from the craft menu.</p></div>
+<div class="hotbar-row"><div class="hotbar-label"><b>POCKETS</b><small>YOUR SUPPLIES</small></div><div class="hotbar">
+<div class="hotbar-slot"><span>▧</span><b id="woodCount">0</b><small>WOOD</small></div>
+<div class="hotbar-slot"><span>♧</span><b id="fiberCount">0</b><small>FIBER</small></div>
+<div class="hotbar-slot"><span>◆</span><b id="stoneCount">0</b><small>STONE</small></div>
+<div class="hotbar-slot"><span>●</span><b id="berryCount">0</b><small>BERRIES</small></div>
+<div class="hotbar-slot"><span>✧</span><b id="crystalCount">0</b><small>GLOWSHARDS</small></div>
+<div class="hotbar-slot"><span>♨</span><b id="mealCount">0</b><small>MEALS</small></div>
+</div><button class="pixel-button craft-open" id="craftOpen">✚ CRAFT</button></div>
+<div class="mobile-controls"><div class="dpad"><button data-dir="up">▲</button><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div><div class="touch-actions"><button id="touchInteract">E<br><small>USE</small></button><button id="touchCraft">✚<br><small>CRAFT</small></button><button id="touchLantern">✧<br><small>LIGHT</small></button></div></div>
+<div class="controls-hint"><span><kbd>W A S D</kbd> MOVE</span><span><kbd>E</kbd> GATHER / USE</span><span><kbd>C</kbd> CRAFT</span><span><kbd>Q</kbd> EAT</span><span><kbd>L</kbd> LANTERN</span><span><kbd>SHIFT</kbd> HUSTLE</span></div>
+</section>
+<aside class="side-column">
+<section class="side-panel"><div class="side-panel-heading"><div><small>YOUR FIRST STEPS</small><h2>FIELD JOURNAL</h2></div><span class="journal-icon">✎</span></div>
+<div class="quest-intro">The old forest has plenty to offer. Start small, adventurer.</div>
+<div class="quest-progress"><div><b id="questStep">01</b><span id="questStepName">A humble beginning</span></div><div class="tiny-progress"><i id="questProgressBar"></i></div></div>
+<div class="quest-list" id="questList"></div><div class="quest-reward"><span>✧</span><div><b>Explorer's blessing</b><small>Complete chapters to earn supplies.</small></div></div></section>
+<section class="side-panel nearby-panel"><div class="side-panel-heading"><div><small>AROUND YOU</small><h2>WORLD NOTES</h2></div><span class="notes-icon">✿</span></div>
+<div class="nearby-note"><span>🌲</span><div><b>Whisperwood</b><small>Tall trees and soft footsteps.</small></div></div>
+<div class="nearby-note"><span>💎</span><div><b>Moonstone Hollow</b><small>Glowshards sparkle after dusk.</small></div></div>
+<div class="nearby-note"><span>🫐</span><div><b>Berry patches</b><small>A good snack for the road.</small></div></div></section>
+<section class="side-panel camp-panel"><div class="side-panel-heading"><div><small>MAKE A LITTLE HOME</small><h2>YOUR CAMP</h2></div><span class="camp-icon">⌂</span></div>
+<div class="camp-status" id="campStatus"><span>♨</span><div><b>No camp yet</b><small>Craft a campfire to make a safe place.</small></div></div>
+<button class="camp-action" id="restButton" disabled>REST AT CAMP →</button><button class="camp-action secondary" id="craftFromCamp">OPEN CRAFTING ＋</button></section>
+<div class="world-tip"><span>✦</span><p><b>Little hint</b><br>Gather wood and stone first. You can build your first campfire from the craft menu.</p></div>
 </aside></main>
-<div class="modal" id="craftModal" hidden><section class="craft-card"><header><div><small>MAKE USEFUL THINGS</small><h2>CRAFTING TABLE</h2><p>Turn the things you find into a place of your own.</p></div><button id="closeCraft">×</button></header><div id="recipes" class="recipes"></div><footer>CRAFTED ITEMS APPEAR IN YOUR WORLD.</footer></section></div>
-<div id="toast" class="toast"></div><script src="/pixazy.js" defer></script></body></html>
+<div class="modal-backdrop" id="craftModal" hidden><section class="craft-modal" role="dialog" aria-modal="true" aria-labelledby="craftTitle">
+<div class="modal-heading"><div><div class="eyebrow">MAKE USEFUL THINGS</div><h2 id="craftTitle">CRAFTING TABLE</h2><p>Turn the things you find into a place of your own.</p></div><button class="modal-close" data-close-modal="craftModal" aria-label="Close crafting">×</button></div>
+<div class="recipe-grid" id="recipeGrid"></div><div class="craft-footer"><span>CRAFTED ITEMS APPEAR IN YOUR WORLD.</span><span>✦ TAKE YOUR TIME.</span></div>
+</section></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/pixazy.js" defer></script></body></html>
