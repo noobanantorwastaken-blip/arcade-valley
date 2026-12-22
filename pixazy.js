@@ -1,7 +1,8 @@
 "use strict";
 (() => {
 const THREE_URLS=["https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","https://unpkg.com/three@0.160.1/build/three.module.js","https://esm.sh/three@0.160.1"];
-const $=s=>{const e=document.querySelector(s);if(!e)throw new Error("Missing page element: "+s);return e},$=s=>Array.from(document.querySelectorAll(s));
+const $=s=>{const e=document.querySelector(s);if(!e)throw new Error("Missing page element: "+s);return e};
+const $=s=>Array.from(document.querySelectorAll(s));
 const W=72,H=72,VW=480,VH=300,T=1,SAVE_KEY="pixazy_elderglen_3d_v1";
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(x,z,a,b)=>Math.hypot(x-a,z-b);
 let THREE,renderer,scene,camera,hemi,sun,waterMaterial,playerModel,lanternLight;
