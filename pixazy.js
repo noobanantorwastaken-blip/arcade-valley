@@ -140,11 +140,9 @@ if(!G.started||G.paused||!$("#craftModal").hidden)return;
 const p=G.p;
 const side=(G.keys.d||G.keys.arrowright?1:0)-(G.keys.a||G.keys.arrowleft?1:0);
 const forward=(G.keys.w||G.keys.arrowup?1:0)-(G.keys.s||G.keys.arrowdown?1:0);
-let dx=side,dz=-forward;
-if(G.cameraMode!=="overview"){
-dx=-Math.sin(G.cameraYaw)*forward+Math.cos(G.cameraYaw)*side;
-dz=-Math.cos(G.cameraYaw)*forward-Math.sin(G.cameraYaw)*side;
-}
+const moveYaw=G.cameraMode==="overview"?Math.PI/4+G.cameraYaw:G.cameraYaw;
+let dx=-Math.sin(moveYaw)*forward+Math.cos(moveYaw)*side;
+let dz=-Math.cos(moveYaw)*forward-Math.sin(moveYaw)*side;
 const inputLength=Math.hypot(dx,dz),hasInput=inputLength>.001;
 if(hasInput){dx/=inputLength;dz/=inputLength}
 const sprinting=hasInput&&G.keys.shift&&p.energy>1,targetSpeed=sprinting?6.1:4.15;
