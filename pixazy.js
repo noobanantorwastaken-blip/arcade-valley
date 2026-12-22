@@ -7,7 +7,7 @@ const W=72,H=72,VW=480,VH=300,T=1,SAVE_KEY="pixazy_elderglen_3d_v1";
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(x,z,a,b)=>Math.hypot(x-a,z-b);
 let THREE,renderer,scene,camera,hemi,sun,waterMaterial,playerModel,lanternLight;
 let toastTimer=0,lastFrame=0,audio=null;
-const G={seed:0,tiles:[],nodes:[],buildings:[],wisps:[],p:{x:36.5,z:36.5,spirit:100,hunger:100,energy:100,homeX:36.5,homeZ:36.5},bag:{wood:0,fiber:0,stone:0,berries:0,crystals:0,meals:0,lantern:false,mushrooms:0},day:1,hour:8,started:false,paused:false,sound:true,lantern:false,rest:false,keys:Object.create(null),camTarget:null,camOffset:null,wispTimer:0,hud:0,save:0,quests:[false,false,false,false]};
+const G={seed:0,tiles:[],nodes:[],buildings:[],wisps:[],p:{x:36.5,z:36.5,spirit:100,hunger:100,energy:100,homeX:36.5,homeZ:36.5},bag:{wood:0,fiber:0,stone:0,berries:0,crystals:0,meals:0,lantern:false,mushrooms:0},day:1,hour:8,started:false,paused:false,sound:true,lantern:false,rest:false,keys:Object.create(null),camTarget:null,camOffset:null,cameraMode:"overview",facingYaw:0,overviewCamera:null,walkCamera:null,wispTimer:0,hud:0,save:0,quests:[false,false,false,false]};
 const R=(()=>{let s=1;return{seed(n){s=n>>>0||1},next(){s=(s*1664525+1013904223)>>>0;return s/4294967296}}})();
 const colors=["#719b68","#557d65","#c7b17b","#47798b","#8ab49a","#b99b70"];
 const mats={};
@@ -23,7 +23,7 @@ renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPrefer
 renderer.setPixelRatio(1);renderer.setSize(VW,VH,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NoToneMapping;
 scene=new THREE.Scene();scene.background=new THREE.Color("#8ec1ae");scene.fog=new THREE.Fog("#8ec1ae",23,52);
 const aspect=VW/VH,viewHeight=17.5;
-camera=new THREE.OrthographicCamera(-viewHeight*aspect/2,viewHeight*aspect/2,viewHeight/2,-viewHeight/2,.1,120);
+G.overviewCamera=new THREE.OrthographicCamera(-viewHeight*aspect/2,viewHeight*aspect/2,viewHeight/2,-viewHeight/2,.1,120);camera=G.overviewCamera;G.walkCamera=new THREE.PerspectiveCamera(68,aspect,.08,120);
 hemi=new THREE.HemisphereLight("#d9edce","#496149",1.15);scene.add(hemi);
 sun=new THREE.DirectionalLight("#fff0cf",1.25);sun.position.set(-16,28,13);scene.add(sun);
 const fill=new THREE.DirectionalLight("#9ec8d0",.28);fill.position.set(10,12,-18);scene.add(fill);
@@ -32,7 +32,7 @@ G.camTarget=new THREE.Vector3();G.camOffset=new THREE.Vector3(13.5,18,13.5);
 lanternLight=new THREE.PointLight("#f5d990",0,7,2);scene.add(lanternLight);
 const ground=new THREE.Group();ground.name="terrain";scene.add(ground);G.groundGroup=ground;
 G.nodeGroup=new THREE.Group();scene.add(G.nodeGroup);G.buildingGroup=new THREE.Group();scene.add(G.buildingGroup);G.wispGroup=new THREE.Group();scene.add(G.wispGroup);
-playerModel=makePlayer();scene.add(playerModel.group);
+playerModel=makePlayer();scene.add(playerModel.group);setCameraMode(G.cameraMode,false);
 }
 function makePlayer(){
 const group=new THREE.Group();const legs=new THREE.Group();group.add(legs);
@@ -117,7 +117,7 @@ if((x-17)*(x-17)+(z-18)*(z-18)<12&&t!==1)t=2;
 if((x-53)*(x-53)+(z-22)*(z-22)<8&&t!==1)t=2;
 row.push(t);
 }G.tiles.push(row)}
-G.p={x:36.5,z:36.5,spirit:100,hunger:100,energy:100,homeX:36.5,homeZ:36.5};
+G.p={x:36.5,z:36.5,spirit:100,hunger:100,energy:100,homeX:36.5,homeZ:36.5};G.facingYaw=0;
 G.bag={wood:0,fiber:0,stone:0,berries:0,crystals:0,meals:0,lantern:false,mushrooms:0};
 G.day=1;G.hour=8;G.quests=[false,false,false,false];G.lantern=false;G.rest=false;G.wispTimer=8;G.camTarget.set(G.p.x,0,G.p.z);
 for(let z=0;z<H;z++)for(let x=0;x<W;x++){
@@ -126,7 +126,7 @@ const n=R.next();let type=null;
 if(n<.043)type="tree";else if(n<.062)type="rock";else if(n<.086)type="berry";else if(n<.09&&x>43)type="crystal";else if(n<.105)type="mushroom";
 if(type){const node={x,z,type,on:true,respawn:0,phase:R.next()*6.28};G.nodes.push(node);makeResource(node)}
 }
-makeTerrain();G.camTarget.set(G.p.x,0,G.p.z);camera.position.copy(G.camTarget).add(G.camOffset);camera.lookAt(G.camTarget);$("#seedLabel").textContent=G.seed.toString(36).toUpperCase().slice(-6);
+makeTerrain();G.camTarget.set(G.p.x,0,G.p.z);updateCamera(0,true);$("#seedLabel").textContent=G.seed.toString(36).toUpperCase().slice(-6);
 if(playerModel)playerModel.group.position.set(G.p.x,0,G.p.z);
 hud();drawMiniMap();
 }
@@ -140,7 +140,7 @@ if(!G.started||G.paused||!$("#craftModal").hidden)return;
 const p=G.p;let vx=0,vz=0;
 if(G.keys.w||G.keys.arrowup)vz--;if(G.keys.s||G.keys.arrowdown)vz++;if(G.keys.a||G.keys.arrowleft)vx--;if(G.keys.d||G.keys.arrowright)vx++;
 const moving=!!(vx||vz);
-if(moving){const len=Math.hypot(vx,vz);vx/=len;vz/=len;const hurry=G.keys.shift&&p.energy>1,speed=hurry?5.8:4,nx=p.x+vx*speed*dt,nz=p.z+vz*speed*dt;if(canMove(nx,p.z))p.x=nx;if(canMove(p.x,nz))p.z=nz;if(hurry)p.energy=Math.max(0,p.energy-dt*6);G.rest=false}
+if(moving){const len=Math.hypot(vx,vz);vx/=len;vz/=len;const hurry=G.keys.shift&&p.energy>1,speed=hurry?5.8:4,nx=p.x+vx*speed*dt,nz=p.z+vz*speed*dt;if(canMove(nx,p.z))p.x=nx;if(canMove(p.x,nz))p.z=nz;G.facingYaw=Math.atan2(-vx,-vz);playerModel.group.rotation.y=G.facingYaw;if(hurry)p.energy=Math.max(0,p.energy-dt*6);G.rest=false}
 else if(G.rest&&nearestBuilding("campfire",2.5)){p.energy=Math.min(100,p.energy+dt*13);p.spirit=Math.min(100,p.spirit+dt*1.7)}
 else{G.rest=false;p.energy=Math.min(100,p.energy+dt*.8)}
 if(G.lantern&&night())p.energy=Math.max(0,p.energy-dt*.13);
@@ -149,8 +149,7 @@ G.hour+=dt*.055;if(G.hour>=24){G.hour-=24;G.day++;say("A new day begins in Elder
 G.nodes.forEach(n=>{if(!n.on&&n.respawn&&G.day>=n.respawn){n.on=true;n.group.visible=true}});
 updateWisps(dt);
 if(p.spirit<=0){p.spirit=55;p.energy=35;p.x=p.homeX;p.z=p.homeZ;G.wisps.forEach(w=>G.wispGroup.remove(w.group));G.wisps=[];say("The forest guides you safely back to camp. Take a moment to rest.")}
-const target=new THREE.Vector3(p.x,0,p.z);G.camTarget.lerp(target,Math.min(1,dt*5));
-const offset=G.camOffset;const desired=G.camTarget.clone().add(offset);camera.position.lerp(desired,Math.min(1,dt*4));camera.lookAt(G.camTarget);
+updateCamera(dt);
 playerModel.group.position.set(p.x,0,p.z);playerModel.moving=moving;const bob=moving?Math.sin(performance.now()/85)*.045:0;playerModel.group.position.y=Math.max(0,bob);
 playerModel.leftLeg.rotation.x=moving?Math.sin(performance.now()/95)*.45:0;playerModel.rightLeg.rotation.x=moving?-Math.sin(performance.now()/95)*.45:0;
 playerModel.leftArm.rotation.x=moving?-Math.sin(performance.now()/95)*.25:0;playerModel.rightArm.rotation.x=moving?Math.sin(performance.now()/95)*.25:0;
@@ -205,10 +204,38 @@ function continueWorld(){if(!G.ready){toast(G.initError?"World failed to load: "
 function openCraft(){if(!G.started||G.paused)return;G.keys=Object.create(null);renderRecipes();$("#craftModal").hidden=false}
 function pauseGame(){if(!G.started)return;G.paused=true;G.keys=Object.create(null);$("#pauseOverlay").hidden=false;$("#pauseButton").textContent="▶"}
 function resumeGame(){G.paused=false;$("#pauseOverlay").hidden=true;$("#pauseButton").textContent="Ⅱ";lastFrame=performance.now()}
+function setCameraMode(mode,notify=true){
+const allowed=["overview","first","front","right"];if(!allowed.includes(mode))return;
+G.cameraMode=mode;
+if(G.overviewCamera&&G.walkCamera){camera=mode==="overview"?G.overviewCamera:G.walkCamera;if(playerModel)playerModel.group.visible=mode!=="first";updateCamera(0,true)}
+queryAll("[data-camera]").forEach(button=>{const active=button.dataset.camera===mode;button.classList.toggle("active",active);button.setAttribute("aria-pressed",active?"true":"false")});
+if(notify&&G.started)toast(({overview:"Isometric view",first:"First-person view",front:"Third-person front view",right:"Third-person right view"})[mode]);
+}
+function updateCamera(dt=0,snap=false){
+if(!camera||!G.camTarget)return;
+const p=G.p,target=new THREE.Vector3(p.x,0,p.z);G.camTarget.lerp(target,Math.min(1,dt*5));
+if(G.cameraMode==="overview"){
+const desired=G.camTarget.clone().add(G.camOffset);camera.position.lerp(desired,snap?1:Math.min(1,dt*4));camera.lookAt(G.camTarget);return;
+}
+const fx=-Math.sin(G.facingYaw),fz=-Math.cos(G.facingYaw),rx=Math.cos(G.facingYaw),rz=-Math.sin(G.facingYaw);
+let desired,look;
+if(G.cameraMode==="first"){
+desired=new THREE.Vector3(G.camTarget.x,1.48,G.camTarget.z);
+look=new THREE.Vector3(G.camTarget.x+fx*12,1.38,G.camTarget.z+fz*12);
+}else if(G.cameraMode==="front"){
+desired=new THREE.Vector3(G.camTarget.x+fx*5.2,2.35,G.camTarget.z+fz*5.2);
+look=new THREE.Vector3(G.camTarget.x,1.02,G.camTarget.z);
+}else{
+desired=new THREE.Vector3(G.camTarget.x+rx*5.2,2.2,G.camTarget.z+rz*5.2);
+look=new THREE.Vector3(G.camTarget.x,1.02,G.camTarget.z);
+}
+camera.position.lerp(desired,snap?1:Math.min(1,dt*7));camera.lookAt(look);
+}
 function initEvents(){
+queryAll("[data-camera]").forEach(button=>button.addEventListener("click",()=>setCameraMode(button.dataset.camera)));
 $("#startButton").addEventListener("click",newWorld);$("#continueButton").addEventListener("click",continueWorld);$("#pauseButton").addEventListener("click",()=>G.paused?resumeGame():pauseGame());$("#resumeButton").addEventListener("click",resumeGame);
 $("#saveQuitButton").addEventListener("click",()=>{saveGame();G.started=false;G.paused=false;$("#pauseOverlay").hidden=true;$("#startOverlay").hidden=false;$("#continueButton").hidden=!loadGame();$("#startButton").textContent="NEW ADVENTURE"});
-$("#fullscreenButton").addEventListener("click",async()=>{try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen()}else{await document.exitFullscreen()}}catch(error){toast("Fullscreen is not available in this browser window.")}});document.addEventListener("fullscreenchange",()=>{const b=$("#fullscreenButton");if(b){const active=!!document.fullscreenElement;b.textContent=active?"⤢":"⛶";b.title=active?"Exit fullscreen":"Enter fullscreen";b.setAttribute("aria-label",b.title)}if(renderer){const rect=$("#worldCanvas").getBoundingClientRect();if(rect.width&&rect.height)renderer.setSize(VW,VH,false)}});
+const headerFullscreen=$("#fullscreenButton"),worldFullscreen=$("#worldFullscreenButton");const syncFullscreen=()=>{const active=!!document.fullscreenElement;headerFullscreen.textContent=active?"⤢":"⛶";headerFullscreen.title=active?"Exit fullscreen":"Enter fullscreen";headerFullscreen.setAttribute("aria-label",headerFullscreen.title);worldFullscreen.textContent=active?"⤢ EXIT FULLSCREEN":"⛶ FULLSCREEN";worldFullscreen.setAttribute("aria-label",active?"Exit fullscreen":"Enter fullscreen")};const toggleFullscreen=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch(error){toast("Fullscreen is not available in this browser window.")}};headerFullscreen.addEventListener("click",toggleFullscreen);worldFullscreen.addEventListener("click",toggleFullscreen);document.addEventListener("fullscreenchange",()=>{syncFullscreen();if(renderer){const rect=$("#worldCanvas").getBoundingClientRect();if(rect.width&&rect.height)renderer.setSize(VW,VH,false)}});syncFullscreen();
 $("#soundButton").addEventListener("click",()=>{G.sound=!G.sound;$("#soundButton").textContent=G.sound?"♫":"♪";toast(G.sound?"Sound effects on.":"Sound effects off.");if(G.sound)beep(700)});
 $("#craftOpen").addEventListener("click",openCraft);$("#craftFromCamp").addEventListener("click",openCraft);$("#touchCraft").addEventListener("click",openCraft);$("#touchInteract").addEventListener("click",interact);$("#touchLantern").addEventListener("click",toggleLantern);
 $("#restButton").addEventListener("click",()=>{if(!nearestBuilding("campfire",2.6)){toast("Your campfire needs to be nearby.");return}G.rest=!G.rest;say(G.rest?"Resting by the campfire...":"Back to exploring.");renderQuest()});
