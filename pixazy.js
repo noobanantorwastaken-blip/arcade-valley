@@ -2,7 +2,7 @@
 (() => {
 const THREE_URLS=["https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","https://unpkg.com/three@0.160.1/build/three.module.js","https://esm.sh/three@0.160.1"];
 const $=s=>{const e=document.querySelector(s);if(!e)throw new Error("Missing page element: "+s);return e};
-const $=s=>Array.from(document.querySelectorAll(s));
+const queryAll=s=>Array.from(document.querySelectorAll(s));
 const W=72,H=72,VW=480,VH=300,T=1,SAVE_KEY="pixazy_elderglen_3d_v1";
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(x,z,a,b)=>Math.hypot(x-a,z-b);
 let THREE,renderer,scene,camera,hemi,sun,waterMaterial,playerModel,lanternLight;
@@ -212,10 +212,10 @@ $("#fullscreenButton").addEventListener("click",async()=>{try{if(!document.fulls
 $("#soundButton").addEventListener("click",()=>{G.sound=!G.sound;$("#soundButton").textContent=G.sound?"♫":"♪";toast(G.sound?"Sound effects on.":"Sound effects off.");if(G.sound)beep(700)});
 $("#craftOpen").addEventListener("click",openCraft);$("#craftFromCamp").addEventListener("click",openCraft);$("#touchCraft").addEventListener("click",openCraft);$("#touchInteract").addEventListener("click",interact);$("#touchLantern").addEventListener("click",toggleLantern);
 $("#restButton").addEventListener("click",()=>{if(!nearestBuilding("campfire",2.6)){toast("Your campfire needs to be nearby.");return}G.rest=!G.rest;say(G.rest?"Resting by the campfire...":"Back to exploring.");renderQuest()});
-$$("[data-close-modal]").forEach(b=>b.addEventListener("click",()=>$("#"+b.dataset.closeModal).hidden=true));$("#craftModal").addEventListener("click",e=>{if(e.target.id==="craftModal")$("#craftModal").hidden=true});
+queryAll("[data-close-modal]").forEach(b=>b.addEventListener("click",()=>$("#"+b.dataset.closeModal).hidden=true));$("#craftModal").addEventListener("click",e=>{if(e.target.id==="craftModal")$("#craftModal").hidden=true});
 document.addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();if(k==="escape"){if(!$("#craftModal").hidden)$("#craftModal").hidden=true;else if(!G.paused)pauseGame();else resumeGame();return}if(!G.started||G.paused||!$("#craftModal").hidden)return;G.keys[k]=true;if(k==="e"&&!e.repeat)interact();if(k==="c"&&!e.repeat)openCraft();if(k==="q"&&!e.repeat)eatMeal();if(k==="l"&&!e.repeat)toggleLantern()});
 document.addEventListener("keyup",e=>{G.keys[e.key.toLowerCase()]=false});window.addEventListener("blur",()=>{G.keys=Object.create(null)});
-$$("[data-dir]").forEach(b=>{const k=({up:"w",down:"s",left:"a",right:"d"})[b.dataset.dir];b.addEventListener("pointerdown",e=>{e.preventDefault();if(G.started&&!G.paused)G.keys[k]=true});["pointerup","pointerleave","pointercancel"].forEach(t=>b.addEventListener(t,()=>{G.keys[k]=false}))});
+queryAll("[data-dir]").forEach(b=>{const k=({up:"w",down:"s",left:"a",right:"d"})[b.dataset.dir];b.addEventListener("pointerdown",e=>{e.preventDefault();if(G.started&&!G.paused)G.keys[k]=true});["pointerup","pointerleave","pointercancel"].forEach(t=>b.addEventListener(t,()=>{G.keys[k]=false}))});
 window.addEventListener("beforeunload",saveGame)
 }
 function frame(now){const dt=Math.min(.05,Math.max(0,(now-(lastFrame||now))/1000));lastFrame=now;if(G.started&&!G.paused)update(dt);render();requestAnimationFrame(frame)}
