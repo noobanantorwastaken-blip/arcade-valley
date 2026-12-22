@@ -189,3 +189,32 @@ html:fullscreen .game-layout.journal-open .side-column{display:none}
  .inventory-grid{grid-template-columns:1fr;gap:6px}
  .inventory-modal{padding:15px}
 }
+
+/* Inventory polish: a real item panel, clear selection and useful crafting costs. */
+.inventory-item{width:100%;font:inherit;text-align:left;cursor:pointer;transition:border-color .14s,background .14s,transform .14s}
+.inventory-item:hover{border-color:#87a579;background:#244051;transform:translateY(-1px)}
+.inventory-item.selected{border-color:#c4d98f;background:#2e4944;box-shadow:inset 0 0 0 1px #c4d98f55}
+.inventory-item:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.inventory-detail{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:12px;margin-top:12px;padding:12px;border:1px solid #68816f;background:linear-gradient(110deg,#2b4845,#1c3444)}
+.inventory-detail-art{width:48px;height:48px;display:grid;place-items:center;border:1px solid #829478;background:#405d53;color:#f0dda2;font-size:27px}
+.inventory-detail-copy{min-width:0}
+.inventory-detail-top{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#a9c38e;font:7px var(--mono);letter-spacing:.7px}
+.inventory-detail-top b{color:#f2dba0;font-size:10px}
+.inventory-detail-copy h3{margin:4px 0;color:#f0efd8;font-size:13px}
+.inventory-detail-copy p{margin:0;color:#aebfba;font-size:9px;line-height:1.45}
+.inventory-use{min-width:82px;padding:9px 8px;border:1px solid #94a977;background:#c7d997;color:#253c43;font:7px var(--mono)}
+.inventory-use:disabled{border-color:#526875;background:#263d4b;color:#8fa19f;opacity:.75;cursor:default}
+.inventory-footer{font-size:7px;line-height:1.6}
+.quick-slot{transition:background .14s,border-color .14s,transform .14s,box-shadow .14s}
+.quick-slot.selected{position:relative;transform:translateY(-2px);box-shadow:inset 0 0 0 1px #c8df9066,0 3px 0 #0a1725}
+.quick-slot.selected:after{content:"";position:absolute;left:23%;right:23%;bottom:-3px;height:3px;background:#d4e6a0;box-shadow:0 0 8px #c8df90aa}
+.quick-slot.empty>span{opacity:.45}
+.quick-slot.empty>b{color:#819494}
+.cost-ready{border-color:#6b946f!important;color:#cde4a4!important}
+.cost-missing{border-color:#825b55!important;color:#e2aa98!important}
+@media(max-width:560px){
+ .inventory-detail{grid-template-columns:42px minmax(0,1fr);gap:8px;padding:9px}
+ .inventory-detail-art{width:40px;height:40px;font-size:22px}
+ .inventory-use{grid-column:1/-1;width:100%;min-height:34px}
+ .inventory-detail-copy h3{font-size:12px}
+}
