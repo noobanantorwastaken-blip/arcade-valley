@@ -1,6 +1,6 @@
 "use strict";
 (() => {
-const THREE_URL="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js";
+const THREE_URLS=["https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","https://unpkg.com/three@0.160.1/build/three.module.js","https://esm.sh/three@0.160.1"];
 const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
 const W=72,H=72,VW=480,VH=300,T=1,SAVE_KEY="pixazy_elderglen_3d_v1";
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(x,z,a,b)=>Math.hypot(x-a,z-b);
@@ -216,6 +216,6 @@ $$("[data-dir]").forEach(b=>{const k=({up:"w",down:"s",left:"a",right:"d"})[b.da
 window.addEventListener("beforeunload",saveGame)
 }
 function frame(now){const dt=Math.min(.05,Math.max(0,(now-(lastFrame||now))/1000));lastFrame=now;if(G.started&&!G.paused)update(dt);render();requestAnimationFrame(frame)}
-async function init(){try{THREE=await import(THREE_URL);init3D();const saved=loadGame();if(saved){$("#continueButton").hidden=false;$("#startButton").textContent="NEW ADVENTURE";applySave(saved)}else{generateWorld(Math.floor(Math.random()*0xffffffff));G.started=false;$("#startButton").textContent="BEGIN ADVENTURE"}initEvents();hud();render();requestAnimationFrame(frame)}catch(error){console.error("Pixazy 3D failed to initialize:",error);$("#startOverlay").hidden=false;$("#startButton").textContent="3D WORLD FAILED TO LOAD";$("#startButton").disabled=true;$("#startButton").title="Check the browser console and CDN connection";$("#startOverlay").querySelector("p").textContent="The 3D engine could not start. Check your internet connection and reload the page."}}
+async function loadThree(){let lastError;for(const url of THREE_URLS){try{return await import(url)}catch(error){lastError=error;console.warn("Three.js source failed:",url,error)}}throw lastError||new Error("No Three.js source could be loaded")}\nasync function init(){try{THREE=await loadThree();init3D();const saved=loadGame();if(saved){$("#continueButton").hidden=false;$("#startButton").textContent="NEW ADVENTURE";applySave(saved)}else{generateWorld(Math.floor(Math.random()*0xffffffff));G.started=false;$("#startButton").textContent="BEGIN ADVENTURE"}initEvents();hud();render();requestAnimationFrame(frame)}catch(error){console.error("Pixazy 3D failed to initialize:",error);$("#startOverlay").hidden=false;$("#startButton").textContent="3D WORLD FAILED TO LOAD";$("#startButton").disabled=true;$("#startButton").title=String(error&&error.message||error);$("#startOverlay").querySelector("p").textContent="The 3D engine could not start. "+String(error&&error.message||error)+". Check your connection and reload."}}
 init();
 })();
