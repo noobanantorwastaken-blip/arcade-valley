@@ -38,16 +38,19 @@
 </div>
 <div class="world-footer"><span><i></i> AUTOSAVE ON</span><span id="saveLabel">WORLD READY</span><span>SEED <b id="seedLabel">------</b></span></div>
 </section>
-<div class="hotbar-row"><div class="hotbar-label"><b>POCKETS</b><small>YOUR SUPPLIES</small></div><div class="hotbar">
-<div class="hotbar-slot"><span>▧</span><b id="woodCount">0</b><small>WOOD</small></div>
-<div class="hotbar-slot"><span>♧</span><b id="fiberCount">0</b><small>FIBER</small></div>
-<div class="hotbar-slot"><span>◆</span><b id="stoneCount">0</b><small>STONE</small></div>
-<div class="hotbar-slot"><span>●</span><b id="berriesCount">0</b><small>BERRIES</small></div>
-<div class="hotbar-slot"><span>✧</span><b id="crystalsCount">0</b><small>GLOWSHARDS</small></div>
-<div class="hotbar-slot"><span>♨</span><b id="mealsCount">0</b><small>MEALS</small></div>
-</div><button class="pixel-button craft-open" id="craftOpen">✚ CRAFT</button></div>
-<div class="mobile-controls"><div class="dpad"><button data-dir="up">▲</button><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div><div class="mobile-look-hint">DRAG THE WORLD TO LOOK · USE THE PAD TO MOVE</div><div class="touch-actions"><button id="touchInteract">E<br><small>USE</small></button><button id="touchCraft">✚<br><small>CRAFT</small></button><button id="touchLantern">✧<br><small>LIGHT</small></button><button id="touchJump">↟<br><small>JUMP</small></button><button id="touchSprint">⚡<br><small>HOLD RUN</small></button></div></div>
-<div class="controls-hint"><span><kbd>W A S D</kbd> MOVE</span><span><kbd>DRAG</kbd> LOOK</span><span><kbd>E</kbd> USE</span><span><kbd>C</kbd> CRAFT</span></div>
+<div class="inventory-bar">
+<button type="button" class="inventory-button" id="inventoryOpen"><span>▤</span> INVENTORY <kbd>I</kbd></button>
+<div class="quickbar" aria-label="Quick inventory slots">
+<button type="button" class="quick-slot selected" data-quick-slot="0" aria-pressed="true" title="Select wood slot"><kbd>1</kbd><span>🪵</span><b data-slot-count>0</b><small>WOOD</small></button>
+<button type="button" class="quick-slot" data-quick-slot="1" aria-pressed="false" title="Select stone slot"><kbd>2</kbd><span>◆</span><b data-slot-count>0</b><small>STONE</small></button>
+<button type="button" class="quick-slot" data-quick-slot="2" aria-pressed="false" title="Select berries slot"><kbd>3</kbd><span>🫐</span><b data-slot-count>0</b><small>BERRIES</small></button>
+<button type="button" class="quick-slot" data-quick-slot="3" aria-pressed="false" title="Select glowshards slot"><kbd>4</kbd><span>✧</span><b data-slot-count>0</b><small>GLOWSHARDS</small></button>
+<button type="button" class="quick-slot" data-quick-slot="4" aria-pressed="false" title="Select meals slot"><kbd>5</kbd><span>♨</span><b data-slot-count>0</b><small>MEALS</small></button>
+</div>
+<button type="button" class="craft-button" id="craftOpen"><span>＋</span> CRAFT</button>
+</div>
+<div class="mobile-controls"><div class="dpad"><button data-dir="up">▲</button><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div><button class="touch-use" id="touchInteract">E <small>USE</small></button></div>
+<div class="controls-hint"><span>WASD MOVE</span><span>DRAG LOOK</span><span>E USE</span><span>C CRAFT</span></div>
 </section>
 <aside class="side-column" id="worldJournal">
 <section class="side-panel"><div class="side-panel-heading"><div><small>YOUR FIRST STEPS</small><h2>FIELD JOURNAL</h2></div><span class="journal-icon">✎</span></div>
@@ -63,8 +66,18 @@
 <button class="camp-action" id="restButton" disabled>REST AT CAMP →</button><button class="camp-action secondary" id="craftFromCamp">OPEN CRAFTING ＋</button></section>
 <div class="world-tip"><span>✦</span><p><b>Little hint</b><br>Gather wood and stone first. You can build your first campfire from the craft menu.</p></div>
 </aside></main>
-<div class="modal-backdrop" id="craftModal" hidden><section class="craft-modal" role="dialog" aria-modal="true" aria-labelledby="craftTitle">
+<div class="modal-backdrop" id="inventoryModal" hidden><section class="inventory-modal" role="dialog" aria-modal="true" aria-labelledby="inventoryTitle">
+<div class="modal-heading"><div><div class="eyebrow">WHAT YOU'RE CARRYING</div><h2 id="inventoryTitle">INVENTORY</h2><p>Your gathered supplies and crafted food.</p></div><button class="modal-close" data-close-modal="inventoryModal" aria-label="Close inventory">×</button></div>
+<div class="inventory-grid">
+<div class="inventory-item"><span>🪵</span><div><b>Wood</b><small>Building material</small></div><strong id="woodCount">0</strong></div>
+<div class="inventory-item"><span>♧</span><div><b>Fiber</b><small>Soft plant fiber</small></div><strong id="fiberCount">0</strong></div>
+<div class="inventory-item"><span>◆</span><div><b>Stone</b><small>Crafting material</small></div><strong id="stoneCount">0</strong></div>
+<div class="inventory-item"><span>🫐</span><div><b>Berries</b><small>Small snack · press Q to eat</small></div><strong id="berriesCount">0</strong></div>
+<div class="inventory-item"><span>✧</span><div><b>Glowshards</b><small>Glowing crystals</small></div><strong id="crystalsCount">0</strong></div>
+<div class="inventory-item"><span>♨</span><div><b>Meals</b><small>Prepared food · press Q to eat</small></div><strong id="mealsCount">0</strong></div>
+</div><div class="inventory-footer">SELECT A QUICK SLOT WITH 1–5 OR CLICK IT.</div>
+</section></div><div class="modal-backdrop" id="craftModal" hidden><section class="craft-modal" role="dialog" aria-modal="true" aria-labelledby="craftTitle">
 <div class="modal-heading"><div><div class="eyebrow">MAKE USEFUL THINGS</div><h2 id="craftTitle">CRAFTING TABLE</h2><p>Turn the things you find into a place of your own.</p></div><button class="modal-close" data-close-modal="craftModal" aria-label="Close crafting">×</button></div>
 <div class="recipe-grid" id="recipeGrid"></div><div class="craft-footer"><span>CRAFTED ITEMS APPEAR IN YOUR WORLD.</span><span>✦ TAKE YOUR TIME.</span></div>
 </section></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="/pixazy.js?v=575e716" defer></script></body></html>
+<script src="/pixazy.js?v=bcef124" defer></script></body></html>
