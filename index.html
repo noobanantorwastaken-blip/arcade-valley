@@ -69,15 +69,15 @@
 <div class="modal-backdrop" id="inventoryModal" hidden><section class="inventory-modal" role="dialog" aria-modal="true" aria-labelledby="inventoryTitle">
 <div class="modal-heading"><div><div class="eyebrow">WHAT YOU'RE CARRYING</div><h2 id="inventoryTitle">INVENTORY</h2><p>Your gathered supplies and crafted food.</p></div><button class="modal-close" data-close-modal="inventoryModal" aria-label="Close inventory">×</button></div>
 <div class="inventory-grid">
-<div class="inventory-item"><span>🪵</span><div><b>Wood</b><small>Building material</small></div><strong id="woodCount">0</strong></div>
-<div class="inventory-item"><span>♧</span><div><b>Fiber</b><small>Soft plant fiber</small></div><strong id="fiberCount">0</strong></div>
-<div class="inventory-item"><span>◆</span><div><b>Stone</b><small>Crafting material</small></div><strong id="stoneCount">0</strong></div>
-<div class="inventory-item"><span>🫐</span><div><b>Berries</b><small>Small snack · press Q to eat</small></div><strong id="berriesCount">0</strong></div>
-<div class="inventory-item"><span>✧</span><div><b>Glowshards</b><small>Glowing crystals</small></div><strong id="crystalsCount">0</strong></div>
-<div class="inventory-item"><span>♨</span><div><b>Meals</b><small>Prepared food · press Q to eat</small></div><strong id="mealsCount">0</strong></div>
-</div><div class="inventory-footer">SELECT A QUICK SLOT WITH 1–5 OR CLICK IT.</div>
+<button type="button" class="inventory-item" data-inventory-item="wood" aria-pressed="true"><span>🪵</span><div><b>Wood</b><small>Building material</small></div><strong id="woodCount">0</strong></button>
+<button type="button" class="inventory-item" data-inventory-item="fiber" aria-pressed="false"><span>♧</span><div><b>Fiber</b><small>Soft plant fiber</small></div><strong id="fiberCount">0</strong></button>
+<button type="button" class="inventory-item" data-inventory-item="stone" aria-pressed="false"><span>◆</span><div><b>Stone</b><small>Crafting material</small></div><strong id="stoneCount">0</strong></button>
+<button type="button" class="inventory-item" data-inventory-item="berries" aria-pressed="false"><span>🫐</span><div><b>Berries</b><small>Small snack · press Q to eat</small></div><strong id="berriesCount">0</strong></button>
+<button type="button" class="inventory-item" data-inventory-item="crystals" aria-pressed="false"><span>✧</span><div><b>Glowshards</b><small>Glowing crystals</small></div><strong id="crystalsCount">0</strong></button>
+<button type="button" class="inventory-item" data-inventory-item="meals" aria-pressed="false"><span>♨</span><div><b>Meals</b><small>Prepared food · press Q to eat</small></div><strong id="mealsCount">0</strong></button>
+</div><div class="inventory-detail" aria-live="polite"><div class="inventory-detail-art" id="inventoryItemIcon">🪵</div><div class="inventory-detail-copy"><div class="inventory-detail-top"><span id="inventoryItemType">Material</span><b id="inventoryItemAmount">0</b></div><h3 id="inventoryItemName">Wood</h3><p id="inventoryItemDescription">Sturdy pieces gathered from trees. Used to build your camp.</p></div><button type="button" class="inventory-use" id="inventoryUseButton" disabled>MATERIAL</button></div><div class="inventory-footer">SELECT A SLOT WITH 1–5 · FOOD CAN BE USED HERE OR WITH Q.</div>
 </section></div><div class="modal-backdrop" id="craftModal" hidden><section class="craft-modal" role="dialog" aria-modal="true" aria-labelledby="craftTitle">
 <div class="modal-heading"><div><div class="eyebrow">MAKE USEFUL THINGS</div><h2 id="craftTitle">CRAFTING TABLE</h2><p>Turn the things you find into a place of your own.</p></div><button class="modal-close" data-close-modal="craftModal" aria-label="Close crafting">×</button></div>
 <div class="recipe-grid" id="recipeGrid"></div><div class="craft-footer"><span>CRAFTED ITEMS APPEAR IN YOUR WORLD.</span><span>✦ TAKE YOUR TIME.</span></div>
 </section></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="/pixazy.js?v=144ccf5" defer></script></body></html>
+<script src="/pixazy.js?v=9700093" defer></script></body></html>
