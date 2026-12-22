@@ -15,7 +15,7 @@ function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");se
 function beep(freq){if(!G.sound)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;audio=audio||new A();if(audio.state==="suspended")audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type="square";o.frequency.value=freq||520;g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(.022,audio.currentTime+.012);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.09);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.1)}catch(e){}}
 function material(color,roughness=1,extra={}){return new THREE.MeshStandardMaterial(Object.assign({color,roughness,flatShading:true},extra))}
 function box(parent,x,y,z,sx,sy,sz,mat){const mesh=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);mesh.position.set(x,y,z);mesh.castShadow=false;mesh.receiveShadow=false;parent.add(mesh);return mesh}
-function clearGroup(group){while(group.children.length){const child=group.children.pop();if(child.parent)child.parent.remove(child)}}
+function clearGroup(group){while(group.children.length){group.remove(group.children[0])}}
 function init3D(){
 const canvas=$("#worldCanvas");
 renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:"high-performance"});
@@ -125,7 +125,7 @@ const n=R.next();let type=null;
 if(n<.043)type="tree";else if(n<.062)type="rock";else if(n<.086)type="berry";else if(n<.09&&x>43)type="crystal";else if(n<.105)type="mushroom";
 if(type){const node={x,z,type,on:true,respawn:0,phase:R.next()*6.28};G.nodes.push(node);makeResource(node)}
 }
-makeTerrain();G.cameraTarget.set(G.p.x,0,G.p.z);$("#seedLabel").textContent=G.seed.toString(36).toUpperCase().slice(-6);
+makeTerrain();G.camTarget.set(G.p.x,0,G.p.z);camera.position.copy(G.camTarget).add(G.camOffset);camera.lookAt(G.camTarget);$("#seedLabel").textContent=G.seed.toString(36).toUpperCase().slice(-6);
 if(playerModel)playerModel.group.position.set(G.p.x,0,G.p.z);
 hud();drawMiniMap();
 }
