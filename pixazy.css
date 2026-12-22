@@ -104,3 +104,8 @@ html:fullscreen .world-tools{gap:6px}
  .touch-actions small{font-size:6px}
 }
 html:fullscreen .controls-hint{gap:7px 10px;flex-wrap:wrap;max-width:100%;line-height:1.35}
+
+.mobile-look-hint{display:none}
+@media(max-width:820px){
+ .mobile-look-hint{display:block;width:100%;text-align:center;color:#9eb4ad;font:7px var(--mono);letter-spacing:.65px}
+}
