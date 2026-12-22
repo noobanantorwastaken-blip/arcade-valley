@@ -56,3 +56,30 @@ html:fullscreen .mobile-controls{flex:0 0 auto;margin-top:7px}
  html:fullscreen .game-layout{padding-inline:8px}
  html:fullscreen .world-wrap{min-height:160px}
 }
+
+/* Camera selector and fullscreen controls. */
+.world-topline{flex-wrap:wrap}
+.world-title{white-space:nowrap}
+.world-tools{display:flex;align-items:center;justify-content:flex-end;gap:7px;min-width:0}
+.camera-switcher{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+.camera-switcher button{padding:6px 7px;border:1px solid #4b6877;background:#172a3d;color:#aebfba;font:7px var(--mono);letter-spacing:.2px;white-space:nowrap}
+.camera-switcher button:hover{border-color:#c6d692;color:#e8edcf}
+.camera-switcher button.active{border-color:#b7ce83;background:#c6d994;color:#24394a;box-shadow:1px 2px 0 #0a1725}
+.world-fullscreen{padding:6px 8px;border:1px solid #82936f;background:#c5d68e;color:#25394a;font:7px var(--mono);white-space:nowrap}
+.world-fullscreen:hover{background:#d8e4a8}
+#worldCanvas{object-fit:contain}
+html:fullscreen .world-topline{gap:7px}
+html:fullscreen .world-tools{gap:6px}
+@media(max-width:820px){
+ .world-tools{width:100%;justify-content:space-between}
+ .world-title{font-size:7px}
+}
+@media(max-width:560px){
+ .world-topline{align-items:flex-start}
+ .world-title{font-size:6px;letter-spacing:.3px}
+ .world-tools{gap:4px;flex-wrap:wrap}
+ .camera-switcher{flex:1 1 auto;gap:2px}
+ .camera-switcher button{padding:5px 5px;font-size:6px}
+ .world-fullscreen{padding:5px 6px;font-size:6px}
+ #weatherLabel{display:none}
+}
