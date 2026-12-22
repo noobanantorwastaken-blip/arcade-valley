@@ -736,7 +736,7 @@ function applyToCode(){
 function exportPlace(){
   if(!model)return;
   try{
-    const place=serializePlace({name:$("#studioProjectName")?.value||"My Arcade Valley Place",model,uiItems});
+    const place=serializePlace({name:$("#studioProjectName")?.value||"My Pixazy Place",model,uiItems});
     downloadPlace(place,(projectId||"my-place")+".webplace");
     status("Exported .webplace file.");
   }catch(error){status("Export failed: "+(error?.message||String(error)));}

@@ -3,20 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#11111b">
-  <meta name="description" content="Arcade Valley — a little place for big high scores. Play quick games, take on daily challenges and collect achievements.">
-  <title>Arcade Valley — Play a little. Win a lot.</title>
-  <link rel="icon" href="/arcade.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#f8f1d9">
+  <meta name="description" content="Pixazy — a playful pixel-art arcade to discover games, create your own worlds and share them with players.">
+  <title>Pixazy — Pixel worlds. Infinite play.</title>
+  <link rel="icon" href="/pixazy.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/pixazy.css">
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <header class="topbar">
-    <a class="brand" href="#" data-page-link="home" aria-label="Arcade Valley home">
-      <span class="brand-mark"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 15h26a7 7 0 0 1 6.7 9l-3 10a5 5 0 0 1-8.2 2.1L27 31h-6l-5.5 5.1a5 5 0 0 1-8.2-2.1l-3-10A7 7 0 0 1 11 15Z" fill="currentColor"/><path d="M13 21v9m-4.5-4.5h9M31 23h.1M36 28h.1" stroke="#181522" stroke-width="3" stroke-linecap="round"/></svg></span>
-      <span>ARCADE <b>VALLEY</b><small>PRESS START TO PLAY</small></span>
+    <a class="brand" href="#" data-page-link="home" aria-label="Pixazy home">
+      <span class="brand-mark"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="currentColor"><rect x="8" y="16" width="8" height="8"/><rect x="16" y="8" width="16" height="8"/><rect x="32" y="16" width="8" height="8"/><rect x="8" y="24" width="8" height="8"/><rect x="16" y="32" width="16" height="8"/><rect x="32" y="24" width="8" height="8"/><rect x="16" y="16" width="16" height="16"/></g><g fill="#263044"><rect x="16" y="20" width="4" height="5"/><rect x="28" y="20" width="4" height="5"/></g><rect x="20" y="28" width="8" height="3" fill="#ff9c72"/></svg></span>
+      <span>PIXA<b>ZY</b><small>PIXEL WORLDS · PLAYER MADE</small></span>
     </a>
-    <div class="topbar-center"><span class="live-dot"></span> THE ARCADE IS OPEN</div>
+    <div class="topbar-center"><span class="live-dot"></span> PIXEL ARCADE ONLINE</div>
     <div class="topbar-actions">
       <button class="icon-button theme-open-button" id="openThemes" aria-label="Choose theme" title="Unlockable themes">◐</button><button class="icon-button" id="soundToggle" aria-label="Toggle sound" title="Toggle sound"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Zm4 4a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg></button>
       <button class="profile-chip" id="openProfile"><span class="avatar" id="topAvatar">🎮</span><span id="topName">Player</span><span class="chevron">⌄</span></button>
@@ -46,17 +47,17 @@
     <section class="page active" id="page-home">
       <div class="hero">
         <div class="hero-copy">
-          <div class="eyebrow"><span class="eyebrow-mark">✦</span> WELCOME TO YOUR HAPPY PLACE</div>
-          <h1>Small games.<br><span>Big main-character</span><br>energy.</h1>
-          <p>Take five, chase a new high score, and see what you can unlock. The next round is always one click away.</p>
-          <div class="hero-actions"><button class="primary-button" data-page-link="games">Explore the arcade <span>↗</span></button><button class="text-button" data-page-link="challenges">See today's quests <span>→</span></button></div>
-          <div class="hero-social-proof"><div class="stacked-dots"><i>✦</i><i>●</i><i>◆</i></div><span>A tiny arcade with <b>room for one more.</b></span></div>
+          <div class="eyebrow"><span class="eyebrow-mark">✦</span> WELCOME TO PIXAZY</div>
+          <h1>Pixel worlds.<br><span>Infinite play.</span><br>Your turn.</h1>
+          <p>Discover tiny adventures, make your own games, and share pixel worlds with players everywhere. Your next favourite is one click away.</p>
+          <div class="hero-actions"><button class="primary-button" data-page-link="games">Explore games <span>↗</span></button><button class="text-button" data-page-link="challenges">Daily quests <span>→</span></button></div>
+          <div class="hero-social-proof"><div class="stacked-dots"><i>✦</i><i>●</i><i>◆</i></div><span>A little pixel universe with <b>room for one more player.</b></span></div>
         </div>
         <div class="hero-art" aria-hidden="true">
           <div class="sun-glow"></div><div class="hero-ring ring-a"></div><div class="hero-ring ring-b"></div>
           <div class="cabinet">
-            <div class="cabinet-top"><span>ARCADE VALLEY</span><i></i></div>
-            <div class="cabinet-screen"><div class="pixel-sky"><span>✦</span><span>+</span><span>✧</span></div><div class="pixel-title">PLAYER<br><b>ONE</b></div><div class="pixel-press">PRESS START</div></div>
+            <div class="cabinet-top"><span>PIXAZY</span><i></i></div>
+            <div class="cabinet-screen"><div class="pixel-sky"><span>✦</span><span>+</span><span>✧</span></div><div class="pixel-title">PIXEL<br><b>PLAY</b></div><div class="pixel-press">PRESS START</div></div>
             <div class="cabinet-controls"><i class="dpad"></i><span class="cabinet-orb orb-red"></span><span class="cabinet-orb orb-yellow"></span><span class="cabinet-orb orb-blue"></span></div>
             <div class="cabinet-foot"></div>
           </div>
@@ -80,7 +81,7 @@
         <div class="game-grid av-created-grid" id="homeMyGamesGrid"></div>
       </section>
       <section class="av-library-section" id="homeCommunitySection" hidden>
-        <div class="section-heading"><div><div class="eyebrow">MADE BY THE COMMUNITY</div><h2>Player creations</h2><p>Games published by Arcade Valley creators.</p></div></div>
+        <div class="section-heading"><div><div class="eyebrow">MADE BY THE COMMUNITY</div><h2>Player creations</h2><p>Games published by Pixazy creators.</p></div></div>
         <div class="game-grid av-created-grid" id="homeCommunityGrid"></div>
       </section>
 
@@ -131,11 +132,11 @@
 
     <section class="page" id="page-studio">
       <div id="studioDashboard">
-        <div class="studio-hero-row"><div><div class="eyebrow">YOUR GAME CREATION SPACE</div><h1>Studio <span>✦</span></h1><p>Make a little game of your own. Start with a template, change the code, and press Run.</p></div><button class="primary-button" id="newStudioProject" type="button" onclick="document.getElementById('newProjectModal').hidden=false">Create a game <span>＋</span></button></div>
+        <div class="studio-hero-row"><div><div class="eyebrow">YOUR PIXEL GAME WORKSHOP</div><h1>Pixazy Studio <span>✦</span></h1><p>Build a tiny world of your own. Start with a template, shape the scene, edit the code, and press Run.</p></div><button class="primary-button" id="newStudioProject" type="button" onclick="document.getElementById('newProjectModal').hidden=false">Create a game <span>＋</span></button></div>
 
         <section class="studio-engine-feature">
           <div class="studio-engine-feature-copy">
-            <span class="studio-engine-kicker"><i></i> ARCADE VALLEY ENGINE · NEW</span>
+            <span class="studio-engine-kicker"><i></i> PIXAZY CREATOR ENGINE · NEW</span>
             <h2>Build worlds, not just scripts.</h2>
             <p>Shape 3D scenes, organise objects in Workspace, edit properties, import GLB models and test your creations visually.</p>
             <button class="primary-button" id="create3DEngineProject" type="button">Open 3D Studio <span>↗</span></button>
@@ -150,7 +151,7 @@
             <div class="engine-preview-axis engine-axis-z">Z</div>
           </div>
         </section>
-        <div class="studio-welcome-card"><div class="studio-welcome-icon">🛠️</div><div><strong>Made for making, not menu hunting.</strong><p>Choose 2D or 3D. You get a working starter game, a live preview and a simple JavaScript editor.</p></div><span class="studio-welcome-art">▱</span></div>
+        <div class="studio-welcome-card"><div class="studio-welcome-icon">🛠️</div><div><strong>Made for making, not menu hunting.</strong><p>Choose 2D or 3D. Start with a working game, a live preview and a simple JavaScript editor.</p></div><span class="studio-welcome-art">▱</span></div>
         <div class="studio-section-heading"><div><div class="eyebrow">YOUR WORKSPACE</div><h2>My projects</h2></div><span class="studio-small-count" id="studioProjectCount">0 projects</span></div>
         <div class="studio-project-grid" id="studioProjectGrid"><div class="studio-empty"><span>🎮</span><strong>Your first game starts here.</strong><p>Create a 2D or 3D project. Your work saves as you go.</p><button class="primary-button" id="emptyStudioCreate" type="button" onclick="document.getElementById('newProjectModal').hidden=false">Create your first game <span>→</span></button></div></div>
         <div class="studio-section-heading community-heading"><div><div class="eyebrow">MADE BY PLAYERS</div><h2>Community games</h2></div><span class="studio-small-count">Published projects</span></div>
@@ -266,7 +267,7 @@
       </div>
     </section>
 
-    <footer class="main-footer"><span>ARCADE <b>VALLEY</b> <i>✦</i></span><span>Made for the love of games. Take breaks, have fun.</span><a href="https://github.com/noobanantorwastaken-blip/arcade-valley" target="_blank" rel="noreferrer">Source code ↗</a></footer>
+    <footer class="main-footer"><span>PIXA<b>ZY</b> <i>✦</i></span><span>Made for the love of games. Take breaks, have fun.</span><a href="https://github.com/noobanantorwastaken-blip/arcade-valley" target="_blank" rel="noreferrer">Source code ↗</a></footer>
   </main>
 
   <div class="modal-backdrop" id="newProjectModal" hidden><section class="new-project-modal" role="dialog" aria-modal="true" aria-labelledby="newProjectTitle"><button class="close-button new-project-close" id="closeNewProject" aria-label="Close">×</button><div class="eyebrow">LET'S MAKE SOMETHING</div><h2 id="newProjectTitle">New game project</h2><p>Give it a name and choose your game world. You can change the code any time.</p><form id="newProjectForm"><label for="newProjectName">Project name</label><input id="newProjectName" maxlength="40" placeholder="My awesome game" value="My first game" required><label>Choose a world</label><div class="project-mode-options"><button type="button" class="project-mode-option" data-project-mode="2d"><span>🟪</span><b>2D</b><small>Side scrollers, puzzles and pixel games.</small></button><button type="button" class="project-mode-option selected" data-project-mode="3d"><span>🧊</span><b>3D</b><small>Build little worlds with 3D objects.</small></button></div><button class="primary-button create-project-submit" type="submit">Create project <span>→</span></button></form></section></div>

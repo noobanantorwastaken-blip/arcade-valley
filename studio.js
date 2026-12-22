@@ -31,7 +31,7 @@ arcade.onUpdate((dt) => {
   arcade.circle(playerX - 7, 259, 3, "#ffffff");
   arcade.circle(playerX + 7, 259, 3, "#ffffff");
 
-  arcade.text("Hello, Arcade Valley!", 25, 48, 25, "#f4f2ff");
+  arcade.text("Hello, Pixazy!", 25, 48, 25, "#f4f2ff");
   arcade.text("Click the preview to see the coordinates.", 25, 76, 13, "#bdb6d5");
 });
 
@@ -99,7 +99,7 @@ function projectCard(p, community=false) {
   const icon=p.mode==="3d"?"🧊":"🟪";
   return `<article class="studio-project-card">
     <div class="studio-project-art ${p.mode==="3d"?"three":"two"}"><span>${icon}</span><small>${p.mode.toUpperCase()} GAME</small></div>
-    <div class="studio-project-card-body"><strong>${escapeHtml(p.name)}</strong><small>${community?"By an Arcade Valley creator":(p.is_public?"Published":"Your project")}</small>
+    <div class="studio-project-card-body"><strong>${escapeHtml(p.name)}</strong><small>${community?"By a Pixazy creator":(p.is_public?"Published":"Your project")}</small>
       <div class="studio-project-card-actions">${community
         ? '<button data-fork-project="'+escapeHtml(p.id)+'">Remix this game ↗</button>'
         : '<button data-open-project="'+escapeHtml(p.id)+'">Open project →</button><button class="project-delete" data-delete-project="'+escapeHtml(p.id)+'" aria-label="Delete '+escapeHtml(p.name)+'">×</button>'}

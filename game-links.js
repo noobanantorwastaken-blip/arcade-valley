@@ -79,7 +79,7 @@ function addCard(grid, project, own) {
   const description = document.createElement("p");
   description.textContent = own
     ? (project.is_public ? "Your published game. Open it or share its link." : "Your game. Publish it in Studio so everyone can play.")
-    : "A game made by an Arcade Valley creator.";
+    : "A game made by a Pixazy creator.";
   const footer = document.createElement("div");
   footer.className = "game-card-footer";
   const idLabel = document.createElement("span");
@@ -210,7 +210,7 @@ function showWatchShell() {
   const root=document.createElement("div");
   root.className="av-watch-root";
   root.id="avWatchRoot";
-  root.innerHTML='<header class="av-watch-header"><a href="/" class="av-watch-brand" style="color:inherit;text-decoration:none">ARCADE <b>VALLEY</b></a><div class="av-watch-actions"><button type="button" id="avWatchCopy">Copy game link</button><a href="/">← Back to arcade</a></div></header><main class="av-watch-content"><div class="av-watch-title-row"><div><h1 id="avWatchTitle">Loading game…</h1><p id="avWatchDescription">Opening this Arcade Valley creation.</p></div></div><div class="av-watch-stage"><iframe id="avWatchFrame" title="Arcade Valley game" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe><div class="av-watch-status" id="avWatchStatus">Loading game…</div></div><footer class="av-watch-footer"><span>Made with Arcade Valley Studio.</span><span>GAME ID · <code id="avWatchId"></code></span></footer></main>';
+  root.innerHTML='<header class="av-watch-header"><a href="/" class="av-watch-brand" style="color:inherit;text-decoration:none">PIXA<b>ZY</b></a><div class="av-watch-actions"><button type="button" id="avWatchCopy">Copy game link</button><a href="/">← Back to Pixazy</a></div></header><main class="av-watch-content"><div class="av-watch-title-row"><div><h1 id="avWatchTitle">Loading game…</h1><p id="avWatchDescription">Opening this Pixazy creation.</p></div></div><div class="av-watch-stage"><iframe id="avWatchFrame" title="Pixazy game" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe><div class="av-watch-status" id="avWatchStatus">Loading game…</div></div><footer class="av-watch-footer"><span>Made with Pixazy Studio.</span><span>GAME ID · <code id="avWatchId"></code></span></footer></main>';
   document.body.appendChild(root);
 }
 function showWatchError(message) {
@@ -248,7 +248,7 @@ async function openSharedGame() {
     showWatchError("This game is private. Publish it in Studio so other players can open this link.");return;
   }
   $("#avWatchTitle").textContent=project.name||"Untitled game";
-  $("#avWatchDescription").textContent=(project.mode==="3d"?"3D game":"2D game")+" · Play this Arcade Valley creation.";
+  $("#avWatchDescription").textContent=(project.mode==="3d"?"3D game":"2D game")+" · Play this Pixazy creation.";
   const frame=$("#avWatchFrame");
   window.addEventListener("message",event=>{
     if(event.source!==frame.contentWindow)return;

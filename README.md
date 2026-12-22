@@ -1,6 +1,6 @@
-# Arcade Valley
+# Pixazy
 
-A browser arcade and static-first game creation studio. It runs on plain HTML, CSS and JavaScript with no local install or build step. Cloudflare Pages can serve the repository root directly, while Supabase provides optional cloud project storage.
+A pixel-art browser arcade and static-first game creation studio. It runs on plain HTML, CSS and JavaScript with no local install or build step. Cloudflare Pages can serve the repository root directly, while Supabase provides optional cloud project storage.
 
 ## Play
 - Memory Match, Reaction Rush, Tap Sprint and Neon Snake.
@@ -42,7 +42,7 @@ The current scripting API is JavaScript inside a sandboxed iframe. Luau is not c
 1. Open the Supabase SQL Editor for the project configured in \`studio.js\`.
 2. Run \`studio-schema.sql\`.
 3. Enable **Anonymous Sign-Ins** in Supabase Authentication settings.
-4. Reload Arcade Valley and open Studio. It creates a guest session and syncs projects when the schema and policies are ready.
+4. Reload Pixazy and open Studio. It creates a guest session and syncs projects when the schema and policies are ready.
 
 Guest projects are tied to the browser's anonymous session. Keep the browser's site data and session if you need access to those guest projects. Never put a Supabase secret key in this repository; the browser app uses a publishable key and row-level security.
 
