@@ -1,24 +1,17 @@
-# Pixazy
+# Pixazy: Elderglen
 
-Pixazy is a browser-based pixel-art creation studio. Draw on a crisp pixel canvas, experiment with a colour palette, save your pieces to a private local gallery and export transparent PNGs.
+Pixazy is a browser-based pixel-art fantasy survival adventure. Explore a procedurally generated wilderness, gather resources, craft a camp, build a tent, discover glowshards and make it through changing days and nights.
 
-## Pixel editor
+## Features
+- 72×72 wilderness with meadows, shorelines, forest paths and crystal glades.
+- Resource gathering: wood, fiber, stone, berries, mushrooms and glowshards.
+- Spirit, hunger and energy survival meters.
+- Craftable campfires, tents, glow lanterns and forest picnics.
+- Day/night cycle, wandering dusk wisps, lantern light and campfire rest.
+- Field journal quests and local autosave.
 
-- Pencil, eraser, fill bucket, colour picker, line, rectangle and ellipse tools.
-- Brush sizes from 1 to 5 pixels, optional filled shapes and a toggleable pixel grid.
-- Canvas sizes from 16×16 to 64×64.
-- Undo and redo, image import, PNG export and three starter artworks.
-- Save and reopen artwork in the local gallery. Artwork is stored in the current browser on the current device.
+## Controls
+WASD / arrow keys to move; Shift to hustle; E to gather or interact; C to craft; Q to eat; L to toggle lantern; Esc to pause.
 
 ## Hosting
-
-- Static HTML, CSS and JavaScript. No build command or local install is required.
-- Cloudflare Pages framework preset: **None**.
-- Build command: leave blank.
-- Build output directory: **/** (repository root).
-
-## Privacy and storage
-
-Saved artworks stay in the browser's local storage. They are not uploaded to a server and are not visible to other users. Export a PNG to share an artwork or keep a backup. Clearing browser site data may remove locally saved artwork.
-
-The repository retains the original Arcade Valley game editor source files, but the Pixazy homepage now loads only the pixel-art editor.
+Static HTML, CSS and JavaScript. Cloudflare Pages: Framework preset None, build command blank, output directory /.

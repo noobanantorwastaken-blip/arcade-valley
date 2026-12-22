@@ -1,28 +1,21 @@
-name: Validate Pixazy
-
+name: Validate Pixazy Elderglen
 on:
   push:
     branches: [main]
   pull_request:
-
 jobs:
-  syntax-and-layout:
+  check:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Check Pixazy editor script
-        run: node --check pixazy.js
-      - name: Check required files and editor hooks
-        run: |
+      - run: node --check pixazy.js
+      - run: |
           test -f index.html
           test -f pixazy.css
           test -f pixazy.svg
           grep -q '/pixazy.js' index.html
-          grep -q 'id="pixelCanvas"' index.html
-          grep -q 'id="saveArtwork"' index.html
-          grep -q 'id="exportPng"' index.html
+          grep -q 'id="game"' index.html
+          grep -q 'id="craftModal"' index.html

@@ -1,579 +1,84 @@
 "use strict";
 (() => {
-  const $ = (selector, root = document) => root.querySelector(selector);
-  const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
-  const STORAGE_KEY = "pixazy_artworks_v1";
-  const palette = [
-    "#29324a","#52627c","#8799ae","#d4d7cb","#fffdf6","#f5d77b",
-    "#f3a27f","#e87568","#bc6c8f","#8e73d7","#b8a1ec","#91d5d5",
-    "#5e9db0","#4b6e88","#83ad68","#b8d978","#718a50","#6b536f",
-    "#a3a4aa","#e9c4a2","#d7e8e0","#f0b9c5","#7a5a46","#171e30"
-  ];
-  const canvas = $("#pixelCanvas");
-  const ctx = canvas.getContext("2d", { alpha: true });
-  const surface = $("#canvasSurface");
-  let size = 32;
-  let pixels = new Array(size * size).fill(null);
-  let currentColor = palette[0];
-  let selectedTool = "pen";
-  let brushSize = 1;
-  let drawing = false;
-  let shapeStart = null;
-  let shapeBase = null;
-  let lastPoint = null;
-  let undoStack = [];
-  let redoStack = [];
-  let currentArtworkId = null;
-  let dirty = false;
-  let zoom = 1;
-  let savedArts = loadGallery();
-  let toastTimer = null;
-
-  function loadGallery() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      return Array.isArray(parsed) ? parsed.filter(item => item && Array.isArray(item.pixels)) : [];
-    } catch (error) {
-      return [];
-    }
-  }
-  function persistGallery() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedArts));
-      return true;
-    } catch (error) {
-      toast("Browser storage is full. Export your art as a PNG.");
-      return false;
-    }
-  }
-  function toast(message) {
-    const el = $("#toast");
-    el.textContent = message;
-    el.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 2300);
-  }
-  function markDirty() {
-    dirty = true;
-    $("#saveIndicator").classList.remove("saved");
-    $("#saveIndicator").innerHTML = "<i></i> Unsaved canvas";
-  }
-  function markSaved() {
-    dirty = false;
-    $("#saveIndicator").classList.add("saved");
-    $("#saveIndicator").innerHTML = "<i></i> Saved to gallery";
-  }
-  function colorBytes(hex) {
-    const value = String(hex || "#000000").replace("#", "");
-    return [parseInt(value.slice(0, 2), 16), parseInt(value.slice(2, 4), 16), parseInt(value.slice(4, 6), 16)];
-  }
-  function renderPixels(targetCanvas, sourcePixels, sourceSize) {
-    const targetContext = targetCanvas.getContext("2d", { alpha: true });
-    const image = targetContext.createImageData(sourceSize, sourceSize);
-    for (let i = 0; i < sourcePixels.length; i++) {
-      const color = sourcePixels[i];
-      if (!color) continue;
-      const rgb = colorBytes(color);
-      const offset = i * 4;
-      image.data[offset] = rgb[0];
-      image.data[offset + 1] = rgb[1];
-      image.data[offset + 2] = rgb[2];
-      image.data[offset + 3] = 255;
-    }
-    targetContext.putImageData(image, 0, 0);
-  }
-  function render() {
-    renderPixels(canvas, pixels, size);
-    updateStats();
-    updateGridCell();
-  }
-  function updateGridCell() {
-    const rect = canvas.getBoundingClientRect();
-    if (rect.width > 0) surface.style.setProperty("--cell-size", (rect.width / size) + "px");
-  }
-  function updateStats() {
-    const count = pixels.reduce((total, color) => total + (color ? 1 : 0), 0);
-    $("#pixelCount").textContent = count + " COLOURED PIXELS";
-    $("#canvasDimensions").textContent = size + " × " + size + " PX";
-    $("#canvasSizeLabel").textContent = size + " × " + size;
-    $("#undoButton").disabled = undoStack.length === 0;
-    $("#redoButton").disabled = redoStack.length === 0;
-  }
-  function updatePalette() {
-    $("#paletteGrid").innerHTML = "";
-    palette.forEach(color => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "swatch" + (color.toLowerCase() === currentColor.toLowerCase() ? " active" : "");
-      button.style.setProperty("--swatch", color);
-      button.title = color;
-      button.setAttribute("aria-label", "Select " + color);
-      button.addEventListener("click", () => setColor(color));
-      $("#paletteGrid").appendChild(button);
-    });
-    $("#customColor").value = currentColor;
-    $("#activeColorChip").style.background = currentColor;
-    $("#activeColorHex").textContent = currentColor.toUpperCase();
-  }
-  function setColor(color) {
-    currentColor = color.toUpperCase();
-    updatePalette();
-    if (selectedTool === "eraser" || selectedTool === "picker") setTool("pen");
-  }
-  function setTool(tool) {
-    selectedTool = tool;
-    $$("[data-tool]").forEach(button => button.classList.toggle("selected", button.dataset.tool === tool));
-    const names = { pen: "PENCIL TOOL", eraser: "ERASER TOOL", fill: "FILL BUCKET", picker: "COLOUR PICKER", line: "LINE TOOL", rect: "RECTANGLE TOOL", ellipse: "CIRCLE TOOL" };
-    $("#activeToolLabel").textContent = names[tool] || tool.toUpperCase();
-    surface.style.cursor = tool === "picker" ? "copy" : tool === "fill" ? "cell" : "crosshair";
-  }
-  function pushUndo() {
-    undoStack.push(pixels.slice());
-    if (undoStack.length > 80) undoStack.shift();
-    redoStack.length = 0;
-    updateStats();
-  }
-  function undo() {
-    if (!undoStack.length) return;
-    redoStack.push(pixels.slice());
-    pixels = undoStack.pop();
-    markDirty();
-    render();
-  }
-  function redo() {
-    if (!redoStack.length) return;
-    undoStack.push(pixels.slice());
-    pixels = redoStack.pop();
-    markDirty();
-    render();
-  }
-  function inside(x, y) { return x >= 0 && y >= 0 && x < size && y < size; }
-  function stamp(x, y, color) {
-    const start = Math.floor((brushSize - 1) / 2);
-    for (let oy = 0; oy < brushSize; oy++) {
-      for (let ox = 0; ox < brushSize; ox++) {
-        const px = x + ox - start;
-        const py = y + oy - start;
-        if (inside(px, py)) pixels[py * size + px] = color;
-      }
-    }
-  }
-  function drawLine(a, b, color, width) {
-    let x0 = a.x, y0 = a.y, x1 = b.x, y1 = b.y;
-    const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
-    const dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
-    let err = dx + dy;
-    while (true) {
-      const old = brushSize;
-      brushSize = width || old;
-      stamp(x0, y0, color);
-      brushSize = old;
-      if (x0 === x1 && y0 === y1) break;
-      const e2 = 2 * err;
-      if (e2 >= dy) { err += dy; x0 += sx; }
-      if (e2 <= dx) { err += dx; y0 += sy; }
-    }
-  }
-  function drawRectangle(a, b, color, filled) {
-    const left = Math.min(a.x, b.x), right = Math.max(a.x, b.x);
-    const top = Math.min(a.y, b.y), bottom = Math.max(a.y, b.y);
-    for (let y = top; y <= bottom; y++) {
-      for (let x = left; x <= right; x++) {
-        if (filled || x === left || x === right || y === top || y === bottom) stamp(x, y, color);
-      }
-    }
-  }
-  function drawEllipse(a, b, color, filled) {
-    const left = Math.min(a.x, b.x), right = Math.max(a.x, b.x);
-    const top = Math.min(a.y, b.y), bottom = Math.max(a.y, b.y);
-    const rx = Math.max(.5, (right - left) / 2), ry = Math.max(.5, (bottom - top) / 2);
-    const cx = (left + right) / 2, cy = (top + bottom) / 2;
-    const thickness = Math.max(.22, 1 / Math.max(rx, ry));
-    for (let y = top; y <= bottom; y++) {
-      for (let x = left; x <= right; x++) {
-        const distance = Math.pow((x - cx) / rx, 2) + Math.pow((y - cy) / ry, 2);
-        if ((filled && distance <= 1.15) || (!filled && distance <= 1.35 && distance >= 1 - thickness * 2.2)) stamp(x, y, color);
-      }
-    }
-  }
-  function floodFill(startX, startY, replacement) {
-    const startIndex = startY * size + startX;
-    const target = pixels[startIndex];
-    if (target === replacement) return false;
-    const queue = [startIndex];
-    const visited = new Uint8Array(size * size);
-    visited[startIndex] = 1;
-    for (let head = 0; head < queue.length; head++) {
-      const index = queue[head];
-      if (pixels[index] !== target) continue;
-      pixels[index] = replacement;
-      const x = index % size, y = Math.floor(index / size);
-      const neighbors = [x > 0 ? index - 1 : -1, x < size - 1 ? index + 1 : -1, y > 0 ? index - size : -1, y < size - 1 ? index + size : -1];
-      neighbors.forEach(next => {
-        if (next >= 0 && !visited[next] && pixels[next] === target) {
-          visited[next] = 1;
-          queue.push(next);
-        }
-      });
-    }
-    return true;
-  }
-  function pointFromEvent(event) {
-    const rect = canvas.getBoundingClientRect();
-    const x = Math.floor((event.clientX - rect.left) / rect.width * size);
-    const y = Math.floor((event.clientY - rect.top) / rect.height * size);
-    return { x: Math.max(0, Math.min(size - 1, x)), y: Math.max(0, Math.min(size - 1, y)) };
-  }
-  function pointerDown(event) {
-    if (event.button !== 0 && event.pointerType !== "touch") return;
-    event.preventDefault();
-    const point = pointFromEvent(event);
-    $("#cursorPosition").textContent = "X: " + point.x + " Y: " + point.y;
-    if (selectedTool === "picker") {
-      const color = pixels[point.y * size + point.x];
-      if (color) setColor(color);
-      else toast("That pixel is transparent.");
-      return;
-    }
-    if (selectedTool === "fill") {
-      pushUndo();
-      if (floodFill(point.x, point.y, currentColor)) { markDirty(); render(); }
-      else undoStack.pop();
-      return;
-    }
-    drawing = true;
-    canvas.setPointerCapture(event.pointerId);
-    pushUndo();
-    lastPoint = point;
-    if (selectedTool === "pen") stamp(point.x, point.y, currentColor);
-    else if (selectedTool === "eraser") stamp(point.x, point.y, null);
-    else {
-      shapeStart = point;
-      shapeBase = pixels.slice();
-      drawShape(point);
-    }
-    render();
-  }
-  function drawShape(endPoint) {
-    pixels = shapeBase.slice();
-    const filled = $("#shapeFill").checked;
-    if (selectedTool === "line") drawLine(shapeStart, endPoint, currentColor, brushSize);
-    if (selectedTool === "rect") drawRectangle(shapeStart, endPoint, currentColor, filled);
-    if (selectedTool === "ellipse") drawEllipse(shapeStart, endPoint, currentColor, filled);
-  }
-  function pointerMove(event) {
-    const point = pointFromEvent(event);
-    $("#cursorPosition").textContent = "X: " + point.x + " Y: " + point.y;
-    if (!drawing) return;
-    if (selectedTool === "pen" || selectedTool === "eraser") {
-      drawLine(lastPoint, point, selectedTool === "eraser" ? null : currentColor, brushSize);
-      lastPoint = point;
-    } else {
-      drawShape(point);
-    }
-    render();
-  }
-  function pointerUp(event) {
-    if (!drawing) return;
-    drawing = false;
-    if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
-    shapeStart = null;
-    shapeBase = null;
-    markDirty();
-    render();
-  }
-  function resizeCanvas(nextSize) {
-    size = Number(nextSize);
-    canvas.width = size;
-    canvas.height = size;
-    pixels = new Array(size * size).fill(null);
-    undoStack = [];
-    redoStack = [];
-    currentArtworkId = null;
-    $("#artTitle").value = "Untitled artwork";
-    render();
-    markDirty();
-    toast("New " + size + " × " + size + " canvas ready.");
-  }
-  function createStarter(name) {
-    const baseSize = 16;
-    const base = new Array(baseSize * baseSize).fill(null);
-    const put = (x, y, color) => { if (x >= 0 && y >= 0 && x < baseSize && y < baseSize) base[y * baseSize + x] = color; };
-    const box = (x, y, w, h, color) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) put(xx, yy, color); };
-    if (name === "sunset") {
-      box(0, 0, 16, 8, "#91d5d5"); box(0, 8, 16, 4, "#f3a27f"); box(0, 12, 16, 4, "#52627c");
-      box(5, 3, 6, 6, "#f5d77b"); box(6, 4, 4, 4, "#ffe9a6");
-      box(1, 7, 4, 1, "#fffdf6"); box(11, 6, 4, 1, "#fffdf6");
-      box(2, 11, 4, 1, "#e9b17d"); box(10, 13, 5, 1, "#91d5d5"); box(4, 14, 3, 1, "#91d5d5");
-      box(0, 12, 3, 1, "#29324a"); box(12, 11, 4, 1, "#29324a");
-    } else if (name === "slime") {
-      box(2, 13, 12, 2, "#52627c"); box(4, 5, 8, 1, "#83ad68"); box(3, 6, 10, 5, "#83ad68");
-      box(2, 8, 12, 3, "#83ad68"); box(4, 11, 8, 2, "#83ad68"); box(5, 6, 3, 2, "#b8d978");
-      box(5, 9, 1, 2, "#29324a"); box(10, 9, 1, 2, "#29324a"); box(7, 11, 2, 1, "#fffdf6");
-      box(3, 8, 1, 2, "#b8d978"); box(12, 8, 1, 2, "#b8d978");
-    } else {
-      box(2, 13, 12, 2, "#83ad68"); box(6, 7, 4, 5, "#f5d77b"); box(7, 6, 2, 1, "#fffdf6");
-      box(3, 5, 10, 2, "#e87568"); box(4, 3, 8, 3, "#e87568"); box(6, 2, 4, 2, "#e87568");
-      box(5, 4, 2, 2, "#fffdf6"); box(9, 3, 2, 2, "#fffdf6"); box(7, 8, 1, 1, "#29324a");
-      box(9, 8, 1, 1, "#29324a"); box(5, 12, 1, 1, "#b8d978"); box(11, 12, 1, 1, "#b8d978");
-    }
-    pixels = new Array(size * size).fill(null);
-    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) pixels[y * size + x] = base[Math.floor(y / size * baseSize) * baseSize + Math.floor(x / size * baseSize)];
-    undoStack = [];
-    redoStack = [];
-    currentArtworkId = null;
-    $("#artTitle").value = name === "sunset" ? "Pixel sunset" : name === "slime" ? "Slime buddy" : "Mushroom friend";
-    markDirty();
-    render();
-    toast("Starter artwork loaded. Make it yours!");
-  }
-  function saveArtwork() {
-    const title = $("#artTitle").value.trim() || "Untitled artwork";
-    const now = new Date().toISOString();
-    let item = savedArts.find(art => art.id === currentArtworkId);
-    if (item) {
-      item.title = title;
-      item.size = size;
-      item.pixels = pixels.slice();
-      item.updatedAt = now;
-    } else {
-      item = { id: "px-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), title, size, pixels: pixels.slice(), updatedAt: now };
-      savedArts.unshift(item);
-      currentArtworkId = item.id;
-    }
-    if (!persistGallery()) return;
-    markSaved();
-    renderGallery();
-    toast("Saved to your Pixazy gallery!");
-  }
-  function renderGallery() {
-    $("#galleryCount").textContent = savedArts.length;
-    $("#galleryTitle").textContent = savedArts.length + (savedArts.length === 1 ? " artwork" : " artworks");
-    const grid = $("#galleryGrid");
-    grid.innerHTML = "";
-    $("#galleryEmpty").hidden = savedArts.length > 0;
-    savedArts.forEach(art => {
-      const card = document.createElement("article");
-      card.className = "artwork-card";
-      const preview = document.createElement("div");
-      preview.className = "artwork-preview";
-      const thumb = document.createElement("canvas");
-      thumb.width = art.size;
-      thumb.height = art.size;
-      thumb.setAttribute("aria-label", art.title + " preview");
-      renderPixels(thumb, art.pixels, art.size);
-      preview.appendChild(thumb);
-      const info = document.createElement("div");
-      info.className = "artwork-info";
-      const title = document.createElement("h3");
-      title.textContent = art.title;
-      const meta = document.createElement("p");
-      meta.textContent = art.size + " × " + art.size + " PX  ·  " + new Date(art.updatedAt).toLocaleDateString();
-      const actions = document.createElement("div");
-      actions.className = "artwork-actions";
-      const edit = document.createElement("button");
-      edit.type = "button";
-      edit.textContent = "Open";
-      edit.addEventListener("click", () => openArtwork(art.id));
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.textContent = "Delete";
-      remove.addEventListener("click", () => deleteArtwork(art.id));
-      actions.append(edit, remove);
-      info.append(title, meta, actions);
-      card.append(preview, info);
-      grid.appendChild(card);
-    });
-  }
-  function openArtwork(id) {
-    const art = savedArts.find(item => item.id === id);
-    if (!art) return;
-    currentArtworkId = art.id;
-    size = art.size;
-    canvas.width = size;
-    canvas.height = size;
-    pixels = art.pixels.slice();
-    undoStack = [];
-    redoStack = [];
-    $("#canvasSize").value = String(size);
-    $("#artTitle").value = art.title;
-    markSaved();
-    render();
-    setView("editor");
-    toast("Artwork opened in the editor.");
-  }
-  function deleteArtwork(id) {
-    const art = savedArts.find(item => item.id === id);
-    if (!art || !window.confirm("Delete “" + art.title + "” from your gallery?")) return;
-    savedArts = savedArts.filter(item => item.id !== id);
-    if (currentArtworkId === id) currentArtworkId = null;
-    persistGallery();
-    renderGallery();
-    toast("Artwork deleted.");
-  }
-  function exportPng() {
-    const output = document.createElement("canvas");
-    output.width = size;
-    output.height = size;
-    renderPixels(output, pixels, size);
-    output.toBlob(blob => {
-      if (!blob) { toast("PNG export failed. Try again."); return; }
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      const cleanName = ($("#artTitle").value.trim() || "pixazy-art").replace(/[^a-z0-9-_]+/gi, "-").toLowerCase();
-      link.href = url;
-      link.download = cleanName + ".png";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
-      toast("Your pixel art PNG is ready!");
-    }, "image/png");
-  }
-  function importImage(file) {
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    const image = new Image();
-    image.onload = () => {
-      const temp = document.createElement("canvas");
-      temp.width = size;
-      temp.height = size;
-      const tempContext = temp.getContext("2d", { willReadFrequently: true });
-      tempContext.clearRect(0, 0, size, size);
-      const scale = Math.min(size / image.width, size / image.height);
-      const width = Math.max(1, Math.round(image.width * scale));
-      const height = Math.max(1, Math.round(image.height * scale));
-      tempContext.imageSmoothingEnabled = false;
-      tempContext.drawImage(image, Math.floor((size - width) / 2), Math.floor((size - height) / 2), width, height);
-      const data = tempContext.getImageData(0, 0, size, size).data;
-      pushUndo();
-      pixels = new Array(size * size).fill(null);
-      for (let i = 0; i < pixels.length; i++) {
-        const offset = i * 4;
-        if (data[offset + 3] < 30) continue;
-        pixels[i] = "#" + [data[offset], data[offset + 1], data[offset + 2]].map(v => v.toString(16).padStart(2, "0")).join("");
-      }
-      $("#artTitle").value = file.name.replace(/.[^.]+$/, "").slice(0, 40) || "Imported artwork";
-      currentArtworkId = null;
-      markDirty();
-      render();
-      URL.revokeObjectURL(url);
-      toast("Image pixelated to " + size + " × " + size + ".");
-    };
-    image.onerror = () => { URL.revokeObjectURL(url); toast("Couldn't open that image."); };
-    image.src = url;
-  }
-  function setView(view) {
-    $("#editorView").classList.toggle("active", view === "editor");
-    $("#galleryView").classList.toggle("active", view === "gallery");
-    $$(".nav-tab").forEach(button => button.classList.toggle("active", button.dataset.view === view));
-    if (view === "gallery") renderGallery();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-  function newArtwork() {
-    if (dirty && !window.confirm("Start a new canvas? Save your current artwork first if you want to keep it.")) return;
-    size = 32;
-    canvas.width = size;
-    canvas.height = size;
-    pixels = new Array(size * size).fill(null);
-    undoStack = [];
-    redoStack = [];
-    currentArtworkId = null;
-    $("#canvasSize").value = "32";
-    $("#artTitle").value = "Untitled artwork";
-    markDirty();
-    render();
-    setView("editor");
-    toast("Fresh canvas. Go make something!");
-  }
-  function setZoom(next) {
-    zoom = Math.max(.7, Math.min(1.5, next));
-    const width = Math.round(500 * zoom);
-    canvas.style.width = "100%";
-    surface.parentElement.style.width = "min(100%, " + width + "px)";
-    $("#zoomLabel").textContent = Math.round(zoom * 100) + "%";
-    updateGridCell();
-  }
-  function initEvents() {
-    $$("[data-view]").forEach(button => button.addEventListener("click", () => setView(button.dataset.view)));
-    $$("[data-tool]").forEach(button => button.addEventListener("click", () => setTool(button.dataset.tool)));
-    canvas.addEventListener("pointerdown", pointerDown);
-    canvas.addEventListener("pointermove", pointerMove);
-    canvas.addEventListener("pointerup", pointerUp);
-    canvas.addEventListener("pointercancel", pointerUp);
-    canvas.addEventListener("pointerleave", () => { if (!drawing) $("#cursorPosition").textContent = "X: — Y: —"; });
-    $("#brushSize").addEventListener("input", event => {
-      brushSize = Number(event.target.value);
-      $("#brushLabel").textContent = brushSize + " px";
-    });
-    $("#customColor").addEventListener("input", event => setColor(event.target.value));
-    $("#resetPalette").addEventListener("click", () => { palette.splice(0, palette.length, "#29324a","#52627c","#8799ae","#d4d7cb","#fffdf6","#f5d77b","#f3a27f","#e87568","#bc6c8f","#8e73d7","#b8a1ec","#91d5d5","#5e9db0","#4b6e88","#83ad68","#b8d978","#718a50","#6b536f","#a3a4aa","#e9c4a2","#d7e8e0","#f0b9c5","#7a5a46","#171e30"); updatePalette(); });
-    $("#shapeFill").addEventListener("change", () => toast($("#shapeFill").checked ? "Shape fill enabled." : "Shape outlines enabled."));
-    $("#gridToggle").addEventListener("click", () => {
-      surface.classList.toggle("grid-on");
-      $("#gridToggle").classList.toggle("selected", surface.classList.contains("grid-on"));
-    });
-    $("#undoButton").addEventListener("click", undo);
-    $("#redoButton").addEventListener("click", redo);
-    $("#zoomOut").addEventListener("click", () => setZoom(zoom - .1));
-    $("#zoomIn").addEventListener("click", () => setZoom(zoom + .1));
-    $("#canvasSize").addEventListener("change", event => {
-      if (dirty && !window.confirm("Changing canvas size clears the current canvas. Continue?")) { event.target.value = String(size); return; }
-      resizeCanvas(event.target.value);
-    });
-    $("#saveArtwork").addEventListener("click", saveArtwork);
-    $("#exportPng").addEventListener("click", exportPng);
-    $("#clearCanvas").addEventListener("click", () => {
-      if (!window.confirm("Clear every pixel on this canvas?")) return;
-      pushUndo();
-      pixels = new Array(size * size).fill(null);
-      markDirty();
-      render();
-      toast("Canvas cleared.");
-    });
-    $("#importImage").addEventListener("click", () => $("#imageFile").click());
-    $("#imageFile").addEventListener("change", event => {
-      importImage(event.target.files[0]);
-      event.target.value = "";
-    });
-    $$("[data-starter]").forEach(button => button.addEventListener("click", () => {
-      if (dirty && !window.confirm("Replace this canvas with the starter art?")) return;
-      createStarter(button.dataset.starter);
-    }));
-    $("#newArtworkTop").addEventListener("click", newArtwork);
-    $("#galleryNewArt").addEventListener("click", newArtwork);
-    $("#emptyGalleryCreate").addEventListener("click", newArtwork);
-    $("#artTitle").addEventListener("input", markDirty);
-    document.addEventListener("keydown", event => {
-      const tag = event.target && event.target.tagName;
-      const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
-        event.preventDefault(); saveArtwork(); return;
-      }
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
-        event.preventDefault(); if (event.shiftKey) redo(); else undo(); return;
-      }
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "y") {
-        event.preventDefault(); redo(); return;
-      }
-      if (typing || event.ctrlKey || event.metaKey || event.altKey) return;
-      const shortcuts = { b: "pen", e: "eraser", g: "fill", i: "picker", l: "line", r: "rect", o: "ellipse" };
-      if (shortcuts[event.key.toLowerCase()]) setTool(shortcuts[event.key.toLowerCase()]);
-      if (event.key === "[") { brushSize = Math.max(1, brushSize - 1); $("#brushSize").value = brushSize; $("#brushLabel").textContent = brushSize + " px"; }
-      if (event.key === "]") { brushSize = Math.min(5, brushSize + 1); $("#brushSize").value = brushSize; $("#brushLabel").textContent = brushSize + " px"; }
-    });
-    window.addEventListener("resize", updateGridCell);
-  }
-  function init() {
-    canvas.width = size;
-    canvas.height = size;
-    updatePalette();
-    initEvents();
-    render();
-    renderGallery();
-    setZoom(1);
-    markSaved();
-    if (!savedArts.length) toast("Welcome to Pixazy. Your first masterpiece starts here.");
-  }
-  init();
+const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
+const W=72,H=72,T=24,VW=960,VH=600,KEY="pixazy_elderglen_v1",canvas=$("#game"),ctx=canvas.getContext("2d"),map=$("#map"),mx=map.getContext("2d");
+ctx.imageSmoothingEnabled=false;mx.imageSmoothingEnabled=false;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(x,y,a,b)=>Math.hypot(x-a,y-b),night=()=>G.hour>=19||G.hour<6;
+let toastTimer=0,last=0,audio=null;
+const R=(()=>{let s=1;return{seed(n){s=n>>>0||1},next(){s=(s*1664525+1013904223)>>>0;return s/4294967296}}})();
+const G={seed:0,tiles:[],nodes:[],buildings:[],wisps:[],p:{x:36.5,y:36.5,spirit:100,hunger:100,energy:100,homeX:36.5,homeY:36.5},bag:{wood:0,fiber:0,stone:0,berries:0,crystals:0,meals:0,lantern:false,mushrooms:0},day:1,hour:8,started:false,paused:false,lantern:false,rest:false,keys:Object.create(null),camX:0,camY:0,wispTimer:0,hud:0,save:0,quests:[false,false,false,false]};
+const colors=["#6f9b6b","#537b65","#c8b47e","#49788b","#8ab4a1","#b79c70"];
+function say(t){const e=$("#message");e.textContent=t;e.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove("show"),2300)}
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),2100)}
+function beep(f){if(!G.sound)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;audio=audio||new A();if(audio.state==="suspended")audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type="square";o.frequency.value=f||520;g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(.02,audio.currentTime+.01);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.08);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.09)}catch(e){}}
+function world(seed){G.seed=seed>>>0;R.seed(seed);G.tiles=[];G.nodes=[];G.buildings=[];G.wisps=[];let id=0;
+for(let y=0;y<H;y++){let row=[];for(let x=0;x<W;x++){let dx=(x-36)/37,dy=(y-36)/37,r=Math.hypot(dx,dy),wave=Math.sin(x*.23+seed*.00003)*.035+Math.cos(y*.19-seed*.00002)*.035,n=R.next(),t=0;if(r>.99+wave)t=2;else if(r>.88+wave)t=1;else if(n>.88)t=4;else if(n<.12)t=3;let pathX=36+(y-36)*.19+Math.sin(y*.17)*2;if(Math.abs(x-pathX)<1&&t!==2)t=5;row.push(t)}G.tiles.push(row)}
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){if([1,2].includes(G.tiles[y][x])||dist(x,y,36,36)<5)continue;let n=R.next(),type=n<.05?"tree":n<.07?"rock":n<.094?"berry":n<.098&&x>45?"crystal":n<.111?"mushroom":null;if(type)G.nodes.push({id:id++,x,y,type,on:true,respawn:0,phase:R.next()*6.28})}
+G.p={x:36.5,y:36.5,spirit:100,hunger:100,energy:100,homeX:36.5,homeY:36.5};G.bag={wood:0,fiber:0,stone:0,berries:0,crystals:0,meals:0,lantern:false,mushrooms:0};G.day=1;G.hour=8;G.quests=[false,false,false,false];G.lantern=false;G.rest=false;G.wispTimer=0;G.camX=0;G.camY=0;$("#seed").textContent=G.seed.toString(36).toUpperCase().slice(-6);hud();draw()}
+function tile(x,y){x=Math.floor(x);y=Math.floor(y);return x<0||y<0||x>=W||y>=H?2:G.tiles[y][x]}
+function nearestNode(max=1.55){let found=null,best=max;for(const n of G.nodes){if(!n.on)continue;let d=dist(G.p.x,G.p.y,n.x+.5,n.y+.5);if(d<best){found=n;best=d}}return found}
+function building(type,max=2){let found=null,best=max;for(const b of G.buildings){if(type&&b.type!==type)continue;let d=dist(G.p.x,G.p.y,b.x+.5,b.y+.5);if(d<best){found=b;best=d}}return found}
+function canStep(x,y){if(tile(x,y)===2)return false;for(const n of G.nodes)if(n.on&&["tree","rock","crystal"].includes(n.type)&&dist(x,y,n.x+.5,n.y+.5)<.62)return false;return true}
+function update(dt){if(!G.started||G.paused||!$("#craftModal").hidden)return;let p=G.p,vx=0,vy=0;if(G.keys.w||G.keys.arrowup)vy--;if(G.keys.s||G.keys.arrowdown)vy++;if(G.keys.a||G.keys.arrowleft)vx--;if(G.keys.d||G.keys.arrowright)vx++;let moving=!!(vx||vy);
+if(moving){let l=Math.hypot(vx,vy);vx/=l;vy/=l;let hurry=G.keys.shift&&p.energy>1,s=hurry?5.8:4,nx=p.x+vx*s*dt,ny=p.y+vy*s*dt;if(canStep(nx,p.y))p.x=nx;if(canStep(p.x,ny))p.y=ny;if(hurry)p.energy=Math.max(0,p.energy-6*dt);G.rest=false}else if(G.rest&&building("campfire",2.5)){p.energy=Math.min(100,p.energy+13*dt);p.spirit=Math.min(100,p.spirit+1.7*dt)}else{G.rest=false;p.energy=Math.min(100,p.energy+.8*dt)}
+if(G.lantern&&night())p.energy=Math.max(0,p.energy-.13*dt);p.hunger=Math.max(0,p.hunger-.018*dt);if(!p.hunger){p.spirit=Math.max(0,p.spirit-.22*dt);p.energy=Math.max(0,p.energy-.4*dt)}
+G.hour+=dt*.055;if(G.hour>=24){G.hour-=24;G.day++;say("A new day begins in Elderglen.");G.nodes.forEach(n=>{if(!n.on&&n.respawn&&G.day>=n.respawn)n.on=true});quest()}
+G.nodes.forEach(n=>{if(!n.on&&n.respawn&&G.day>=n.respawn)n.on=true});wisps(dt);
+if(p.spirit<=0){p.spirit=55;p.energy=35;p.x=p.homeX;p.y=p.homeY;G.wisps=[];say("The forest guides you safely back to camp. Take a moment to rest.")}
+G.camX+=(p.x*T-VW/2-G.camX)*Math.min(1,dt*6);G.camY+=(p.y*T-VH/2-G.camY)*Math.min(1,dt*6);G.camX=clamp(G.camX,0,W*T-VW);G.camY=clamp(G.camY,0,H*T-VH);G.hud+=dt;G.save+=dt;if(G.hud>.18){hud();G.hud=0}if(G.save>12){save();G.save=0}}
+function wisps(dt){if(!night()){G.wisps=[];return}G.wispTimer-=dt;if(G.wispTimer<=0&&G.wisps.length<4){G.wispTimer=8+R.next()*9;for(let i=0;i<12;i++){let a=R.next()*Math.PI*2,r=9+R.next()*5,x=clamp(Math.floor(G.p.x+Math.cos(a)*r),2,W-3),y=clamp(Math.floor(G.p.y+Math.sin(a)*r),2,H-3);if(tile(x,y)!==2){G.wisps.push({x:x+.5,y:y+.5,phase:R.next()*6});break}}}
+for(let i=G.wisps.length-1;i>=0;i--){let w=G.wisps[i],dx=G.p.x-w.x,dy=G.p.y-w.y,d=Math.hypot(dx,dy)||1;w.phase+=dt*2;let lit=(G.lantern&&G.bag.lantern&&d<6)||G.buildings.some(b=>b.type==="campfire"&&dist(b.x+.5,b.y+.5,w.x,w.y)<4),dir=lit?-1:d<13?1:0,s=lit?2.1:.7;w.x+=dx/d*s*dir*dt+Math.sin(w.phase)*.18*dt;w.y+=dy/d*s*dir*dt+Math.cos(w.phase*.7)*.18*dt;if(d<.62&&!lit){G.wisps.splice(i,1);G.p.spirit=Math.max(0,G.p.spirit-18);G.p.energy=Math.max(0,G.p.energy-13);G.p.x=G.p.homeX;G.p.y=G.p.homeY;say("A dusk wisp startled you. Your camp is a safe place to recover.")}}}
+function use(){if(!G.started||G.paused||!$("#craftModal").hidden)return;let n=nearestNode();if(n){if(G.p.energy<3){say("You're tired. Rest near a campfire first.");return}G.p.energy-=3;n.on=false;n.respawn=G.day+(n.type==="berry"?1:3);let drops={tree:{wood:3,fiber:1},rock:{stone:3},berry:{berries:2},crystal:{crystals:1},mushroom:{mushrooms:1}}[n.type];Object.entries(drops).forEach(([k,v])=>G.bag[k]+=v);say(({tree:"Gathered 3 wood and 1 fiber.",rock:"Collected 3 stone.",berry:"Picked 2 sweet berries.",crystal:"Found a glowing shard!",mushroom:"Found a mooncap mushroom."})[n.type]);beep(630);quest();hud();save();return}
+if(building("campfire",2.3)){G.rest=!G.rest;say(G.rest?"Resting by the fire. Spirit and energy are returning.":"You leave the warmth of the campfire.");hud();return}
+let tent=building("tent",2.1);if(tent){G.p.homeX=tent.x+.5;G.p.homeY=tent.y+.5;G.hour=7;G.day++;G.p.energy=100;G.p.spirit=100;G.p.hunger=Math.max(25,G.p.hunger);G.wisps=[];say("You had a peaceful rest. A fresh morning awaits.");quest();save();hud();return}say("Nothing close enough. Look for trees, rocks and berry bushes.")}
+const recipes=[{id:"campfire",name:"Campfire",icon:"♨",desc:"A warm home base. Rest nearby to restore spirit and energy.",cost:{wood:5,stone:3},once:true},{id:"tent",name:"Cozy tent",icon:"⌂",desc:"Set a home point and sleep safely through the night.",cost:{wood:8,fiber:5},once:true},{id:"lantern",name:"Glow lantern",icon:"✧",desc:"Its gentle light keeps dusk wisps at a distance.",cost:{wood:2,crystals:2},once:true},{id:"meal",name:"Forest picnic",icon:"✿",desc:"A hearty snack. Eat it to restore hunger and energy.",cost:{berries:3},repeat:true}];
+function affordable(r){if(r.once&&(r.id==="lantern"?G.bag.lantern:G.buildings.some(b=>b.type===r.id)))return false;return Object.entries(r.cost).every(([k,v])=>G.bag[k]>=v)}
+function showRecipes(){let root=$("#recipes");root.innerHTML="";recipes.forEach(r=>{let card=document.createElement("article");card.className="recipe";let icon=document.createElement("div");icon.className="recipe-icon";icon.textContent=r.icon;let info=document.createElement("div"),h=document.createElement("h3"),p=document.createElement("p"),cost=document.createElement("div");h.textContent=r.name;p.textContent=r.desc;cost.className="cost";Object.entries(r.cost).forEach(([k,v])=>{let s=document.createElement("span");s.textContent=v+" "+k.toUpperCase();cost.append(s)});info.append(h,p,cost);let btn=document.createElement("button");btn.textContent=affordable(r)?(r.repeat?"MAKE ONE":"CRAFT & PLACE"):(r.once&&(r.id==="lantern"?G.bag.lantern:G.buildings.some(b=>b.type===r.id))?"ALREADY MADE":"NEED MORE SUPPLIES");btn.disabled=!affordable(r);btn.addEventListener("click",()=>craft(r.id));card.append(icon,info,btn);root.append(card)})}
+function craft(id){let r=recipes.find(x=>x.id===id);if(!r||!affordable(r))return;Object.entries(r.cost).forEach(([k,v])=>G.bag[k]-=v);if(id==="lantern")G.bag.lantern=true;else if(id==="meal")G.bag.meals++;else{let x=clamp(Math.round(G.p.x)+1,1,W-2),y=clamp(Math.round(G.p.y),1,H-2);if(tile(x,y)===2||G.nodes.some(n=>n.on&&dist(n.x,n.y,x,y)<.8)||G.buildings.some(b=>b.x===x&&b.y===y))x=clamp(Math.round(G.p.x)-1,1,W-2);G.buildings.push({type:id,x,y});if(id==="tent"){G.p.homeX=x+.5;G.p.homeY=y+.5}}
+$("#craftModal").hidden=true;say(({campfire:"Campfire placed! Rest nearby to recover.",tent:"A cozy tent! This is now your home.",lantern:"Glow lantern crafted. Press L to light it.",meal:"A forest picnic is ready. Press Q to eat."})[id]);beep(770);quest();hud();save()}
+function eat(){if(G.bag.meals){G.bag.meals--;G.p.hunger=Math.min(100,G.p.hunger+38);G.p.energy=Math.min(100,G.p.energy+22);say("A lovely forest picnic. You're feeling better.");beep(540)}else if(G.bag.berries){G.bag.berries--;G.p.hunger=Math.min(100,G.p.hunger+12);say("You ate a handful of sweet berries.")}else say("No snacks in your pockets. Look for berries or craft a picnic.");hud();save()}
+function light(){if(!G.bag.lantern){say("You need to craft a glow lantern first.");return}G.lantern=!G.lantern;say(G.lantern?"Lantern on. Dusk wisps keep their distance.":"Lantern tucked away.");beep(G.lantern?700:430)}
+function quest(){let b=G.bag,fire=G.buildings.some(x=>x.type==="campfire"),tent=G.buildings.some(x=>x.type==="tent"),sets=[[b.wood>=5,b.stone>=3],[fire],[b.crystals>=2,b.lantern],[tent]];sets.forEach((s,i)=>{if(s.every(Boolean)&&!G.quests[i]){G.quests[i]=true;b.berries+=i===0?3:i===1?2:i===2?3:0;if(i===3)b.meals++;say("Journal chapter complete! A little reward is yours.");beep(880)}});drawQuest()}
+function drawQuest(){let b=G.bag,f=G.buildings.some(x=>x.type==="campfire"),t=G.buildings.some(x=>x.type==="tent"),all=[["Gather 5 wood",b.wood>=5],["Collect 3 stone",b.stone>=3],["Build your first campfire",f],["Find 2 glowshards",b.crystals>=2],["Craft a glow lantern",b.lantern],["Build a cozy tent",t]],i=G.quests.findIndex(x=>!x);if(i<0)i=3;let names=["A humble beginning","A place to rest","A little light","Home among the trees"],tasks=i===0?all.slice(0,2):i===1?all.slice(2,3):i===2?all.slice(3,5):all.slice(5);$("#chapterNum").textContent="0"+(i+1);$("#chapterName").textContent=names[i];$("#questBar").style.width=(tasks.filter(x=>x[1]).length/tasks.length*100)+"%";$("#quests").innerHTML=tasks.map(x=>'<div class="quest '+(x[1]?"done":"")+'"><span class="check">'+(x[1]?"✓":"")+'</span>'+x[0]+'</div>').join("");$("#campState").innerHTML=f?'<span>♨</span><div><b>Campfire built</b><small>'+(G.rest?"Resting by the fire...":"Your camp is ready. Rest nearby.")+'</small></div>':'<span>♨</span><div><b>No camp yet</b><small>Craft a campfire to make a safe place.</small></div>';$("#rest").disabled=!f;$("#rest").textContent=G.rest?"STOP RESTING":"REST AT CAMP →"}
+function hud(){let p=G.p,b=G.bag;[["spirit",p.spirit],["hunger",p.hunger],["energy",p.energy]].forEach(([id,v])=>{$("#"+id).textContent=Math.round(v);$("#"+id+"Bar").style.width=v+"%"});$("#day").textContent=String(G.day).padStart(2,"0");let h=Math.floor(G.hour),m=Math.floor((G.hour-h)*60);$("#clock").textContent=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+" "+(night()?"☾":"☀");$("#weather").textContent=night()?"FIREFLIES & DUSK":G.hour>17?"GOLDEN EVENING":"CLEAR SKIES";Object.keys({wood:1,fiber:1,stone:1,berries:1,crystals:1,meals:1}).forEach(k=>$("#"+k).textContent=b[k]);let t=tile(p.x,p.y),biome=t===1?"SUNLIT SHORE":p.x>49?"MOONSTONE GLADE":p.y<20?"WHISPERWOOD":"SUNMEADOW";$("#biome").textContent=biome;$("#location").textContent=biome;drawQuest()}
+function hash(x,y){let n=(x*374761393+y*668265263+G.seed*1442695041)|0;n=Math.imul(n^(n>>>13),1274126177);return(n^(n>>>16))>>>0}
+function tileDraw(x,y,sx,sy){let t=G.tiles[y][x],h=hash(x,y);ctx.fillStyle=colors[t];ctx.fillRect(sx,sy,T,T);if(t===0||t===3||t===4){if((h&7)===0){ctx.fillStyle=t===4?"#87ad79":"#82a978";ctx.fillRect(sx+(h>>>4)%17+3,sy+(h>>>9)%16+4,2,4)}if((h&31)===1){ctx.fillStyle="#d8c884";ctx.fillRect(sx+7,sy+8,3,3)}}else if(t===1){ctx.fillStyle="#d9c58e";ctx.fillRect(sx+3,sy+5,5,2);ctx.fillRect(sx+14,sy+16,4,2)}else if(t===2){ctx.fillStyle="#6ca0a7";ctx.fillRect(sx+5,sy+8,8,2);ctx.fillRect(sx+14,sy+18,5,2)}else{ctx.fillStyle="#c5a57b";ctx.fillRect(sx+2,sy+3,20,18);ctx.fillStyle="#9a805f";ctx.fillRect(sx+3,sy+7,18,2)}}
+function nodeDraw(n,sx,sy,now){let bob=Math.sin(now/520+n.phase)*1.1;if(n.type==="tree"){ctx.fillStyle="#584d3b";ctx.fillRect(sx+10,sy+12,5,12);ctx.fillStyle="#345c4d";ctx.fillRect(sx+3,sy+5+bob,18,12);ctx.fillRect(sx+6,sy+1+bob,12,7);ctx.fillStyle="#4f835b";ctx.fillRect(sx+5,sy+5+bob,14,8);ctx.fillRect(sx+8,sy+1+bob,8,5);ctx.fillStyle="#91b66e";ctx.fillRect(sx+7,sy+5+bob,4,3)}else if(n.type==="rock"){ctx.fillStyle="#50616a";ctx.fillRect(sx+4,sy+11,16,10);ctx.fillRect(sx+7,sy+7,10,8);ctx.fillStyle="#91a4a0";ctx.fillRect(sx+8,sy+8,5,3)}else if(n.type==="berry"){ctx.fillStyle="#396d50";ctx.fillRect(sx+4,sy+13,16,8);ctx.fillRect(sx+7,sy+9,10,7);ctx.fillStyle="#e67c83";ctx.fillRect(sx+7,sy+15,3,3);ctx.fillRect(sx+14,sy+14,3,3);ctx.fillRect(sx+11,sy+18,3,3)}else if(n.type==="crystal"){ctx.fillStyle="#3b8490";ctx.fillRect(sx+7,sy+9,10,13);ctx.fillRect(sx+10,sy+4,5,8);ctx.fillStyle="#90e1d4";ctx.fillRect(sx+10,sy+7,3,10);ctx.fillStyle="#c1f1dd";ctx.fillRect(sx+10,sy+5,2,3)}else{ctx.fillStyle="#6a5445";ctx.fillRect(sx+10,sy+14,5,7);ctx.fillStyle="#d5b2c6";ctx.fillRect(sx+6,sy+9,13,7);ctx.fillRect(sx+9,sy+6,7,4)}}
+function buildingDraw(b,x,y){if(b.type==="campfire"){ctx.fillStyle="#5c4a3c";ctx.fillRect(x+5,y+15,14,4);ctx.fillStyle="#ed9867";ctx.fillRect(x+9,y+8,6,9);ctx.fillRect(x+7,y+12,10,5);ctx.fillStyle="#f3d47b";ctx.fillRect(x+11,y+9,3,6)}else{ctx.fillStyle="#725447";ctx.fillRect(x+3,y+12,18,10);ctx.fillStyle="#a9b77d";ctx.fillRect(x+6,y+8,12,5);ctx.fillStyle="#e0bc8c";ctx.fillRect(x+11,y+14,4,8)}}
+function playerDraw(x,y,now){let bob=(G.keys.w||G.keys.s||G.keys.a||G.keys.d)?Math.sin(now/80)*1.5:0;ctx.fillStyle="#263c45";ctx.fillRect(x+6,y+19+bob,12,4);ctx.fillStyle="#d7a17c";ctx.fillRect(x+8,y+7+bob,9,9);ctx.fillStyle="#5a463d";ctx.fillRect(x+7,y+5+bob,11,5);ctx.fillStyle="#a9c97a";ctx.fillRect(x+6,y+15+bob,13,8);ctx.fillStyle="#e6d6ac";ctx.fillRect(x+10,y+15+bob,5,3);ctx.fillStyle="#4c6d79";ctx.fillRect(x+7,y+22+bob,4,3);ctx.fillRect(x+15,y+22+bob,4,3);if(G.lantern&&G.bag.lantern&&night()){ctx.fillStyle="#f7da8b";ctx.fillRect(x+19,y+15+bob,3,5)}}
+function wispDraw(w,x,y,now){let b=Math.sin(now/210+w.phase)*3;ctx.fillStyle="#8cd6d1";ctx.fillRect(x+9,y+7+b,7,10);ctx.fillStyle="#c4eee0";ctx.fillRect(x+11,y+4+b,3,4);ctx.fillStyle="#d9f0cd";ctx.fillRect(x+10,y+9+b,2,2);ctx.fillRect(x+14,y+9+b,2,2)}
+function lighting(){let d=G.hour>=18?clamp((G.hour-18)/4,0,.62):G.hour<6?clamp((6-G.hour)/6,0,.62):0;if(!d)return;ctx.fillStyle="rgba(10,20,43,"+d+")";ctx.fillRect(0,0,VW,VH);let lights=[];if(G.lantern&&G.bag.lantern)lights.push({x:G.p.x*T-G.camX,y:G.p.y*T-G.camY,r:145});G.buildings.filter(b=>b.type==="campfire").forEach(b=>lights.push({x:(b.x+.5)*T-G.camX,y:(b.y+.5)*T-G.camY,r:125}));ctx.save();ctx.globalCompositeOperation="lighter";lights.forEach(l=>{let g=ctx.createRadialGradient(l.x,l.y,8,l.x,l.y,l.r);g.addColorStop(0,"rgba(255,221,151,.28)");g.addColorStop(.45,"rgba(205,220,164,.12)");g.addColorStop(1,"rgba(255,220,150,0)");ctx.fillStyle=g;ctx.fillRect(l.x-l.r,l.y-l.r,l.r*2,l.r*2)});if(night())for(let i=0;i<18;i++){ctx.fillStyle="rgba(221,239,166,.45)";ctx.fillRect(hash(i,Math.floor(performance.now()/800))%VW,hash(i+19,Math.floor(performance.now()/900))%VH,2,2)}ctx.restore()}
+function drawMap(){mx.clearRect(0,0,144,144);for(let y=0;y<H;y++)for(let x=0;x<W;x++){mx.fillStyle=colors[G.tiles[y][x]];mx.fillRect(x*2,y*2,2,2)}G.buildings.forEach(b=>{mx.fillStyle=b.type==="campfire"?"#ffd27e":"#d7c48d";mx.fillRect(b.x*2,b.y*2,3,3)});mx.fillStyle="#f7e8a6";mx.fillRect(G.p.x*2-2,G.p.y*2-2,4,4)}
+function draw(){let now=performance.now(),sx=Math.max(0,Math.floor(G.camX/T)-1),sy=Math.max(0,Math.floor(G.camY/T)-1),ex=Math.min(W,Math.ceil((G.camX+VW)/T)+1),ey=Math.min(H,Math.ceil((G.camY+VH)/T)+1);ctx.clearRect(0,0,VW,VH);for(let y=sy;y<ey;y++)for(let x=sx;x<ex;x++)tileDraw(x,y,Math.floor(x*T-G.camX),Math.floor(y*T-G.camY));G.nodes.forEach(n=>{if(n.on&&n.x>=sx&&n.x<=ex&&n.y>=sy&&n.y<=ey)nodeDraw(n,Math.floor(n.x*T-G.camX),Math.floor(n.y*T-G.camY),now)});G.buildings.forEach(b=>buildingDraw(b,Math.floor(b.x*T-G.camX),Math.floor(b.y*T-G.camY)));G.wisps.forEach(w=>wispDraw(w,Math.floor(w.x*T-G.camX),Math.floor(w.y*T-G.camY),now));playerDraw(Math.floor(G.p.x*T-G.camX-T/2),Math.floor(G.p.y*T-G.camY-T/2),now);lighting();drawMap();let n=nearestNode(),f=building("campfire",2.3),t=building("tent",2.1);if(G.started&&!G.paused&&(n||f||t)){$("#prompt").hidden=false;$("#promptText").textContent=n?"Gather "+n.type:f?"Rest by fire":"Sleep in tent"}else $("#prompt").hidden=true}
+function saveData(){return{seed:G.seed,nodes:G.nodes.map(n=>({on:n.on,respawn:n.respawn})),buildings:G.buildings,p:G.p,bag:G.bag,day:G.day,hour:G.hour,quests:G.quests,lantern:G.lantern}}
+function save(){try{if(!G.seed)return;localStorage.setItem(KEY,JSON.stringify(saveData()));$("#saveStatus").textContent="WORLD SAVED LOCALLY"}catch(e){$("#saveStatus").textContent="SAVE STORAGE FULL"}}
+function load(){try{let d=JSON.parse(localStorage.getItem(KEY)||"null");return d&&d.seed?d:null}catch(e){return null}}
+function apply(d){world(d.seed);d.nodes?.forEach((n,i)=>{if(G.nodes[i]){G.nodes[i].on=n.on!==false;G.nodes[i].respawn=Number(n.respawn)||0}});G.buildings=Array.isArray(d.buildings)?d.buildings.filter(b=>["campfire","tent"].includes(b.type)):[];Object.assign(G.p,d.p||{});Object.assign(G.bag,d.bag||{});G.day=Math.max(1,Number(d.day)||1);G.hour=clamp(Number(d.hour)||8,0,23.99);G.quests=Array.isArray(d.quests)?d.quests:[false,false,false,false];G.lantern=!!d.lantern;G.keys=Object.create(null);hud();draw()}
+function newGame(){if(load()&&G.seed&&!confirm("Start a brand-new world? Your saved world will be replaced."))return;world(Math.floor(Math.random()*0xffffffff));G.started=true;G.paused=false;G.keys=Object.create(null);$("#start").hidden=true;$("#pauseScreen").hidden=true;say("Welcome to Elderglen. Gather wood and stone to begin.");save()}
+function continueGame(){let d=load();if(!d){newGame();return}apply(d);G.started=true;G.paused=false;$("#start").hidden=true;$("#pauseScreen").hidden=true;say("Welcome back, adventurer.");save()}
+function saveQuit(){save();G.started=false;G.paused=false;$("#pauseScreen").hidden=true;$("#start").hidden=false;$("#continue").hidden=!load();$("#newGame").textContent="NEW ADVENTURE"}
+function openCraft(){if(!G.started||G.paused)return;G.keys=Object.create(null);showRecipes();$("#craftModal").hidden=false}
+function pause(){if(!G.started)return;G.paused=true;G.keys=Object.create(null);$("#pauseScreen").hidden=false;$("#pause").textContent="▶"}
+function resume(){G.paused=false;$("#pauseScreen").hidden=true;$("#pause").textContent="Ⅱ";last=performance.now()}
+function showRecipes(){let root=$("#recipes");root.innerHTML="";recipes.forEach(r=>{let card=document.createElement("article");card.className="recipe";let icon=document.createElement("div");icon.className="recipe-icon";icon.textContent=r.icon;let info=document.createElement("div"),h=document.createElement("h3"),p=document.createElement("p"),cost=document.createElement("div");h.textContent=r.name;p.textContent=r.desc;cost.className="cost";Object.entries(r.cost).forEach(([k,v])=>{let s=document.createElement("span");s.textContent=v+" "+k.toUpperCase();cost.append(s)});info.append(h,p,cost);let btn=document.createElement("button");btn.textContent=affordable(r)?(r.repeat?"MAKE ONE":"CRAFT & PLACE"):(r.once&&(r.id==="lantern"?G.bag.lantern:G.buildings.some(b=>b.type===r.id))?"ALREADY MADE":"NEED MORE SUPPLIES");btn.disabled=!affordable(r);btn.addEventListener("click",()=>craft(r.id));card.append(icon,info,btn);root.append(card)})}
+function afford(r){if(r.once&&(r.id==="lantern"?G.bag.lantern:G.buildings.some(b=>b.type===r.id)))return false;return Object.entries(r.cost).every(([k,v])=>G.bag[k]>=v)}
+function craft(id){let r=recipes.find(x=>x.id===id);if(!r||!afford(r))return;Object.entries(r.cost).forEach(([k,v])=>G.bag[k]-=v);if(id==="lantern")G.bag.lantern=true;else if(id==="meal")G.bag.meals++;else{let x=clamp(Math.round(G.p.x)+1,1,W-2),y=clamp(Math.round(G.p.y),1,H-2);if(tile(x,y)===2||G.nodes.some(n=>n.on&&dist(n.x,n.y,x,y)<.8)||G.buildings.some(b=>b.x===x&&b.y===y))x=clamp(Math.round(G.p.x)-1,1,W-2);G.buildings.push({type:id,x,y});if(id==="tent"){G.p.homeX=x+.5;G.p.homeY=y+.5}}$("#craftModal").hidden=true;say(({campfire:"Campfire placed! Rest nearby to recover.",tent:"A cozy tent! This is now your home.",lantern:"Glow lantern crafted. Press L to light it.",meal:"A forest picnic is ready. Press Q to eat."})[id]);beep(770);quest();hud();save()}
+function eat(){if(G.bag.meals){G.bag.meals--;G.p.hunger=Math.min(100,G.p.hunger+38);G.p.energy=Math.min(100,G.p.energy+22);say("A lovely forest picnic. You're feeling better.");beep(540)}else if(G.bag.berries){G.bag.berries--;G.p.hunger=Math.min(100,G.p.hunger+12);say("You ate a handful of sweet berries.")}else say("No snacks in your pockets. Look for berries or craft a picnic.");hud();save()}
+function light(){if(!G.bag.lantern){say("You need to craft a glow lantern first.");return}G.lantern=!G.lantern;say(G.lantern?"Lantern on. Dusk wisps keep their distance.":"Lantern tucked away.");beep(G.lantern?700:430)}
+function quest(){let b=G.bag,f=G.buildings.some(x=>x.type==="campfire"),t=G.buildings.some(x=>x.type==="tent"),sets=[[b.wood>=5,b.stone>=3],[f],[b.crystals>=2,b.lantern],[t]];sets.forEach((s,i)=>{if(s.every(Boolean)&&!G.quests[i]){G.quests[i]=true;b.berries+=i===0?3:i===1?2:i===2?3:0;if(i===3)b.meals++;say("Journal chapter complete! A little reward is yours.");beep(880)}});drawQuest()}
+function drawQuest(){let b=G.bag,f=G.buildings.some(x=>x.type==="campfire"),t=G.buildings.some(x=>x.type==="tent"),all=[["Gather 5 wood",b.wood>=5],["Collect 3 stone",b.stone>=3],["Build your first campfire",f],["Find 2 glowshards",b.crystals>=2],["Craft a glow lantern",b.lantern],["Build a cozy tent",t]],i=G.quests.findIndex(x=>!x);if(i<0)i=3;let names=["A humble beginning","A place to rest","A little light","Home among the trees"],tasks=i===0?all.slice(0,2):i===1?all.slice(2,3):i===2?all.slice(3,5):all.slice(5);$("#chapterNum").textContent="0"+(i+1);$("#chapterName").textContent=names[i];$("#questBar").style.width=(tasks.filter(x=>x[1]).length/tasks.length*100)+"%";$("#quests").innerHTML=tasks.map(x=>'<div class="quest '+(x[1]?"done":"")+'"><span class="check">'+(x[1]?"✓":"")+'</span>'+x[0]+'</div>').join("");$("#campState").innerHTML=f?'<span>♨</span><div><b>Campfire built</b><small>'+(G.rest?"Resting by the fire...":"Your camp is ready. Rest nearby.")+'</small></div>':'<span>♨</span><div><b>No camp yet</b><small>Craft a campfire to make a safe place.</small></div>';$("#rest").disabled=!f;$("#rest").textContent=G.rest?"STOP RESTING":"REST AT CAMP →"}
+function hud(){let p=G.p,b=G.bag;[["spirit",p.spirit],["hunger",p.hunger],["energy",p.energy]].forEach(([id,v])=>{$("#"+id).textContent=Math.round(v);$("#"+id+"Bar").style.width=v+"%"});$("#day").textContent=String(G.day).padStart(2,"0");let h=Math.floor(G.hour),m=Math.floor((G.hour-h)*60);$("#clock").textContent=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+(night()?" ☾":" ☀");$("#weather").textContent=night()?"FIREFLIES & DUSK":G.hour>17?"GOLDEN EVENING":"CLEAR SKIES";["wood","fiber","stone","berries","crystals","meals"].forEach(k=>$("#"+k).textContent=b[k]);let t=tile(p.x,p.y),biome=t===1?"SUNLIT SHORE":p.x>49?"MOONSTONE GLADE":p.y<20?"WHISPERWOOD":"SUNMEADOW";$("#biome").textContent=biome;$("#location").textContent=biome;$("#saveStatus").textContent="WORLD SAVED LOCALLY";drawQuest()}
+function draw(){let now=performance.now(),sx=Math.max(0,Math.floor(G.camX/T)-1),sy=Math.max(0,Math.floor(G.camY/T)-1),ex=Math.min(W,Math.ceil((G.camX+VW)/T)+1),ey=Math.min(H,Math.ceil((G.camY+VH)/T)+1);ctx.clearRect(0,0,VW,VH);for(let y=sy;y<ey;y++)for(let x=sx;x<ex;x++)tileDraw(x,y,Math.floor(x*T-G.camX),Math.floor(y*T-G.camY));G.nodes.forEach(n=>{if(n.on&&n.x>=sx&&n.x<=ex&&n.y>=sy&&n.y<=ey)nodeDraw(n,Math.floor(n.x*T-G.camX),Math.floor(n.y*T-G.camY),now)});G.buildings.forEach(b=>buildingDraw(b,Math.floor(b.x*T-G.camX),Math.floor(b.y*T-G.camY)));G.wisps.forEach(w=>wispDraw(w,Math.floor(w.x*T-G.camX),Math.floor(w.y*T-G.camY),now));playerDraw(Math.floor(G.p.x*T-G.camX-T/2),Math.floor(G.p.y*T-G.camY-T/2),now);lighting();drawMap();let n=nearestNode(),f=building("campfire",2.3),t=building("tent",2.1);if(G.started&&!G.paused&&(n||f||t)){$("#prompt").hidden=false;$("#promptText").textContent=n?"Gather "+n.type:f?"Rest by fire":"Sleep in tent"}else $("#prompt").hidden=true}
+function bind(){ $("#newGame").addEventListener("click",newGame);$("#continue").addEventListener("click",continueGame);$("#pause").addEventListener("click",()=>G.paused?resume():pause());$("#resume").addEventListener("click",resume);$("#quit").addEventListener("click",saveQuit);
+$("#sound").addEventListener("click",()=>{G.sound=!G.sound;$("#sound").textContent=G.sound?"♫":"♪";toast(G.sound?"Sound effects on.":"Sound effects off.")});
+$("#craftOpen").addEventListener("click",openCraft);$("#campCraft").addEventListener("click",openCraft);$("#touchCraft").addEventListener("click",openCraft);$("#touchUse").addEventListener("click",use);$("#touchLight").addEventListener("click",light);
+$("#rest").addEventListener("click",()=>{if(!building("campfire",2.6)){toast("Your campfire needs to be nearby.");return}G.rest=!G.rest;say(G.rest?"Resting by the campfire...":"Back to exploring.");drawQuest()});
+$("#closeCraft").addEventListener("click",()=>$("#craftModal").hidden=true);$("#craftModal").addEventListener("click",e=>{if(e.target.id==="craftModal")$("#craftModal").hidden=true});
+document.addEventListener("keydown",e=>{let k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();if(k==="escape"){if(!$("#craftModal").hidden)$("#craftModal").hidden=true;else if(G.paused)resume();else pause();return}if(!G.started||G.paused||!$("#craftModal").hidden)return;G.keys[k]=true;if(k==="e"&&!e.repeat)use();if(k==="c"&&!e.repeat)openCraft();if(k==="q"&&!e.repeat)eat();if(k==="l"&&!e.repeat)light()});
+document.addEventListener("keyup",e=>G.keys[e.key.toLowerCase()]=false);window.addEventListener("blur",()=>G.keys=Object.create(null));
+$$("[data-dir]").forEach(b=>{let k={up:"w",down:"s",left:"a",right:"d"}[b.dataset.dir];b.addEventListener("pointerdown",e=>{e.preventDefault();if(G.started&&!G.paused)G.keys[k]=true});["pointerup","pointerleave","pointercancel"].forEach(t=>b.addEventListener(t,()=>G.keys[k]=false))});
+canvas.addEventListener("pointerdown",e=>{if(!G.started||G.paused||!$("#craftModal").hidden)return;let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*VW+G.camX,y=(e.clientY-r.top)/r.height*VH+G.camY;if(dist(G.p.x,G.p.y,x/T,y/T)<2)use()});window.addEventListener("beforeunload",save)}
+function frame(now){let dt=Math.min(.05,Math.max(0,(now-(last||now))/1000));last=now;if(G.started&&!G.paused)update(dt);if(G.started)draw();requestAnimationFrame(frame)}
+function init(){let d=load();if(d){$("#continue").hidden=false;$("#newGame").textContent="NEW ADVENTURE";apply(d)}else{world(Math.floor(Math.random()*0xffffffff));G.started=false;$("#newGame").textContent="BEGIN ADVENTURE"}bind();hud();draw();requestAnimationFrame(frame)}
+init();
 })();

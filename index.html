@@ -1,150 +1,22 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f5f0df">
-  <meta name="description" content="Pixazy is a cozy pixel-art studio. Draw tiny worlds, save your creations and export crisp pixel art.">
-  <title>Pixazy — Make something pixel-perfect</title>
-  <link rel="icon" href="/pixazy.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/pixazy.css">
-</head>
-<body>
-  <div class="page-noise"></div>
-  <header class="topbar">
-    <a class="brand" href="#" aria-label="Pixazy home">
-      <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-      <span class="brand-word">pixazy<span class="brand-period">.</span><small>THE PIXEL PLAYGROUND</small></span>
-    </a>
-    <nav class="main-nav" aria-label="Main navigation">
-      <button class="nav-tab active" data-view="editor"> <span>▦</span> Editor</button>
-      <button class="nav-tab" data-view="gallery"><span>▧</span> My gallery <b id="galleryCount">0</b></button>
-    </nav>
-    <div class="top-actions">
-      <span class="save-indicator" id="saveIndicator"><i></i> Unsaved canvas</span>
-      <button class="button button-primary top-new" id="newArtworkTop">＋ New art</button>
-    </div>
-  </header>
-
-  <main class="app-main">
-    <section class="view active" id="editorView">
-      <div class="page-intro">
-        <div>
-          <div class="eyebrow"><span class="eyebrow-dot"></span> YOUR LITTLE CORNER OF THE INTERNET</div>
-          <h1>Make something <span>pixel-perfect.</span></h1>
-          <p>A tiny canvas, a bunch of colours, and your imagination. That's all you need.</p>
-        </div>
-        <div class="intro-stamp"><span>✦</span><b>MADE BY YOU</b><small>ONE PIXEL AT A TIME</small></div>
-      </div>
-
-      <div class="editor-layout">
-        <aside class="tool-panel panel">
-          <div class="panel-heading"><span>TOOLS</span><small>DRAW MODE</small></div>
-          <div class="tool-grid" role="toolbar" aria-label="Drawing tools">
-            <button class="tool-button selected" data-tool="pen" title="Pencil (B)" aria-label="Pencil"><span class="tool-glyph">╱</span><small>Pencil</small></button>
-            <button class="tool-button" data-tool="eraser" title="Eraser (E)" aria-label="Eraser"><span class="tool-glyph">◩</span><small>Eraser</small></button>
-            <button class="tool-button" data-tool="fill" title="Fill bucket (G)" aria-label="Fill bucket"><span class="tool-glyph">▨</span><small>Fill</small></button>
-            <button class="tool-button" data-tool="picker" title="Eyedropper (I)" aria-label="Eyedropper"><span class="tool-glyph">⌖</span><small>Picker</small></button>
-            <button class="tool-button" data-tool="line" title="Line tool (L)" aria-label="Line"><span class="tool-glyph">／</span><small>Line</small></button>
-            <button class="tool-button" data-tool="rect" title="Rectangle tool (R)" aria-label="Rectangle"><span class="tool-glyph">□</span><small>Box</small></button>
-            <button class="tool-button" data-tool="ellipse" title="Ellipse tool (O)" aria-label="Ellipse"><span class="tool-glyph">◯</span><small>Circle</small></button>
-            <button class="tool-button" id="gridToggle" title="Toggle pixel grid" aria-label="Toggle pixel grid"><span class="tool-glyph">▦</span><small>Grid <i class="toggle-dot"></i></small></button>
-          </div>
-          <div class="panel-divider"></div>
-          <div class="panel-heading"><span>BRUSH SIZE</span><b id="brushLabel">1 px</b></div>
-          <input id="brushSize" class="range-input" type="range" min="1" max="5" value="1">
-          <div class="range-ends"><span>1 px</span><span>5 px</span></div>
-          <label class="check-row"><input type="checkbox" id="shapeFill"> <span class="fake-check"></span> Fill shapes</label>
-          <div class="panel-divider"></div>
-          <div class="panel-heading"><span>STARTER ART</span><small>GET INSPIRED</small></div>
-          <div class="starter-list">
-            <button class="starter-button" data-starter="sunset"><span class="starter-thumb sunset-thumb">☼</span><span><b>Pixel sunset</b><small>Warm little landscape</small></span><span class="starter-arrow">↗</span></button>
-            <button class="starter-button" data-starter="slime"><span class="starter-thumb slime-thumb">●</span><span><b>Slime buddy</b><small>A friendly little blob</small></span><span class="starter-arrow">↗</span></button>
-            <button class="starter-button" data-starter="mushroom"><span class="starter-thumb mushroom-thumb">✿</span><span><b>Mushroom</b><small>Forest collectible</small></span><span class="starter-arrow">↗</span></button>
-          </div>
-          <p class="side-tip"><span>✦</span> Tip: hold and drag to draw. Use the grid to line up every pixel.</p>
-        </aside>
-
-        <section class="workspace panel">
-          <div class="workspace-toolbar">
-            <div class="art-title-wrap">
-              <span class="tiny-file-icon">✎</span>
-              <input id="artTitle" maxlength="40" value="Untitled artwork" aria-label="Artwork title">
-              <span class="live-badge"><i></i> EDITING</span>
-            </div>
-            <div class="workspace-actions">
-              <button class="square-action" id="undoButton" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
-              <button class="square-action" id="redoButton" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
-              <span class="toolbar-divider"></span>
-              <button class="square-action" id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button>
-              <span class="zoom-label" id="zoomLabel">100%</span>
-              <button class="square-action" id="zoomIn" title="Zoom in" aria-label="Zoom in">＋</button>
-            </div>
-          </div>
-          <div class="canvas-stage">
-            <div class="canvas-stage-top"><span><i class="stage-dot"></i> CANVAS</span><span id="canvasDimensions">32 × 32 PX</span></div>
-            <div class="canvas-center">
-              <div class="canvas-frame">
-                <div class="canvas-surface grid-on" id="canvasSurface">
-                  <canvas id="pixelCanvas" width="32" height="32" aria-label="Pixel art drawing canvas"></canvas>
-                </div>
-              </div>
-              <div class="canvas-caption"><span>TRANSPARENT BACKGROUND</span><span>CRISP PIXELS ONLY</span></div>
-            </div>
-          </div>
-          <div class="workspace-footer">
-            <div class="status-left"><span id="cursorPosition">X: — Y: —</span><span class="status-divider"></span><span id="activeToolLabel">PENCIL TOOL</span></div>
-            <div class="status-right"><span id="pixelCount">0 COLOURED PIXELS</span><span class="status-divider"></span><span id="canvasSizeLabel">32 × 32</span></div>
-          </div>
-        </section>
-
-        <aside class="color-panel panel">
-          <div class="panel-heading"><span>COLOURS</span><small>YOUR PALETTE</small></div>
-          <div class="active-color-row">
-            <label class="active-color-preview" for="customColor" title="Choose a custom colour"><input type="color" id="customColor" value="#29324a"><span id="activeColorChip"></span></label>
-            <div class="active-color-copy"><small>ACTIVE COLOUR</small><b id="activeColorHex">#29324A</b></div>
-            <button class="eyedrop-shortcut" data-tool="picker" title="Pick a colour from the canvas">⌖</button>
-          </div>
-          <div class="palette-grid" id="paletteGrid" aria-label="Colour palette"></div>
-          <button class="palette-reset" id="resetPalette">↻ Reset palette</button>
-          <div class="panel-divider"></div>
-          <div class="panel-heading"><span>CANVAS SIZE</span><small>PIXELS</small></div>
-          <select class="size-select" id="canvasSize">
-            <option value="16">16 × 16 · Tiny</option>
-            <option value="24">24 × 24 · Small</option>
-            <option value="32" selected>32 × 32 · Classic</option>
-            <option value="48">48 × 48 · Medium</option>
-            <option value="64">64 × 64 · Detailed</option>
-          </select>
-          <p class="size-note">Changing size starts a fresh canvas. Save your current art first.</p>
-          <div class="panel-divider"></div>
-          <div class="panel-heading"><span>ARTWORK</span><small>YOUR FILE</small></div>
-          <button class="wide-action" id="saveArtwork"><span>▣</span><b>Save to my gallery</b><kbd>CTRL S</kbd></button>
-          <button class="wide-action" id="exportPng"><span>⇩</span><b>Export PNG</b><small>Transparent</small></button>
-          <button class="wide-action" id="importImage"><span>↥</span><b>Import image</b><small>PNG / JPG</small></button>
-          <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
-          <button class="wide-action danger-action" id="clearCanvas"><span>⌫</span><b>Clear canvas</b></button>
-        </aside>
-      </div>
-
-      <section class="below-editor">
-        <div class="below-copy"><span class="mini-spark">✦</span><div><b>Little pixels. Big possibilities.</b><p>Make an icon, a character, a tiny landscape or something that only exists in your head.</p></div></div>
-        <button class="text-link" data-view="gallery">See your saved artwork <span>→</span></button>
-      </section>
-    </section>
-
-    <section class="view gallery-view" id="galleryView">
-      <div class="gallery-heading">
-        <div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR PERSONAL PIXEL WALL</div><h1>My <span>gallery.</span></h1><p>Every tiny masterpiece you've saved, all in one place.</p></div>
-        <button class="button button-primary" id="galleryNewArt">＋ Create artwork</button>
-      </div>
-      <div class="gallery-toolbar"><div><b id="galleryTitle">Your artwork</b><span id="gallerySubtitle">Saved in this browser</span></div><span class="local-only"><i></i> PRIVATE TO THIS DEVICE</span></div>
-      <div class="gallery-grid" id="galleryGrid"></div>
-      <div class="gallery-empty" id="galleryEmpty" hidden><div class="empty-pixel-art"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><h2>Your gallery is waiting.</h2><p>Make your first pixel creation and save it here. This is where the good stuff goes.</p><button class="button button-primary" id="emptyGalleryCreate">Make your first artwork <span>→</span></button></div>
-    </section>
-    <footer class="site-footer"><span class="footer-logo">pixazy<span>.</span></span><span>Made with tiny squares and a lot of imagination.</span><span>YOUR PIXELS. YOUR WORLD.</span></footer>
-  </main>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="/pixazy.js" defer></script>
-</body>
-</html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17243a"><meta name="description" content="Pixazy: Elderglen. Explore a pixel-art fantasy wilderness, gather supplies and build a home."><title>Pixazy: Elderglen</title><link rel="icon" href="/pixazy.svg"><link rel="stylesheet" href="/pixazy.css"></head>
+<body><header class="topbar"><a class="brand" href="/"><span class="mark">✦</span><span>PIXAZY <b>:</b> ELDERGLEN<small>AN OPEN-WORLD PIXEL ADVENTURE</small></span></a><div class="status"><i></i> THE WILDS ARE AWAKE</div><div class="top-actions"><span class="day">DAY <b id="day">01</b></span><span class="clock" id="clock">08:00 ☀</span><button id="sound" title="Toggle sound">♫</button><button id="pause">Ⅱ</button></div></header>
+<main class="layout"><section class="play-area">
+<div class="stats"><div><span>✦ SPIRIT</span><i><b id="spiritBar"></b></i><strong id="spirit">100</strong></div><div><span>♡ HUNGER</span><i><b id="hungerBar"></b></i><strong id="hunger">100</strong></div><div><span>⚡ ENERGY</span><i><b id="energyBar"></b></i><strong id="energy">100</strong></div><label id="biome">SUNMEADOW</label></div>
+<section class="world-frame"><div class="world-top"><span>◆ ELDERGLEN WILDERNESS</span><span id="weather">CLEAR SKIES</span></div><div class="world" id="world">
+<canvas id="game" width="960" height="600" aria-label="Pixel fantasy survival world"></canvas><span class="location" id="location">SUNMEADOW</span><div class="map"><small>WORLD MAP</small><canvas id="map" width="144" height="144"></canvas></div><div class="prompt" id="prompt" hidden><kbd>E</kbd><span id="promptText">Gather</span></div><div class="message" id="message"></div>
+<div class="overlay" id="start"><section class="start-card"><div class="sigil">✧</div><small>A NEW WORLD IS WAITING</small><h1>ELDER<span>GLEN</span></h1><p>A quiet meadow. An ancient forest. A thousand little things to discover.</p><div class="features">✿ GATHER　⌂ BUILD　✦ EXPLORE</div><button id="newGame" class="primary">BEGIN ADVENTURE →</button><button id="continue" class="link" hidden>Continue saved world</button><small class="controls">WASD / ARROWS TO MOVE · E TO INTERACT</small></section></div>
+<div class="overlay" id="pauseScreen" hidden><section class="start-card"><small>TAKE A BREATHER</small><h2>PAUSED</h2><p>Your world is waiting right where you left it.</p><button id="resume" class="primary">BACK TO THE WORLD</button><button id="quit" class="link">SAVE & RETURN TO TITLE</button></section></div>
+</div><div class="world-bottom"><span>● AUTOSAVE ON</span><span id="saveStatus">WORLD READY</span><span>SEED <b id="seed">------</b></span></div></section>
+<div class="inventory-row"><strong>POCKETS<small>YOUR SUPPLIES</small></strong><div class="items"><div>▧ <b id="wood">0</b><small>WOOD</small></div><div>♧ <b id="fiber">0</b><small>FIBER</small></div><div>◆ <b id="stone">0</b><small>STONE</small></div><div>● <b id="berries">0</b><small>BERRIES</small></div><div>✧ <b id="crystals">0</b><small>GLOWSHARDS</small></div><div>♨ <b id="meals">0</b><small>MEALS</small></div></div><button id="craftOpen" class="primary craft-btn">✚ CRAFT</button></div>
+<div class="mobile-controls"><div class="dpad"><button data-dir="up">▲</button><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div><div><button id="touchUse">E · USE</button><button id="touchCraft">✚ CRAFT</button><button id="touchLight">✧ LIGHT</button></div></div>
+<div class="hints"><span><kbd>WASD</kbd> MOVE</span><span><kbd>E</kbd> GATHER / USE</span><span><kbd>C</kbd> CRAFT</span><span><kbd>Q</kbd> EAT</span><span><kbd>L</kbd> LANTERN</span><span><kbd>SHIFT</kbd> HUSTLE</span></div>
+</section>
+<aside class="side">
+<section class="panel"><header><div><small>YOUR FIRST STEPS</small><h2>FIELD JOURNAL</h2></div><span>✎</span></header><p>The old forest has plenty to offer. Start small, adventurer.</p><div class="chapter"><b id="chapterNum">01</b><strong id="chapterName">A humble beginning</strong><i><b id="questBar"></b></i></div><div id="quests" class="quests"></div><footer>✧ Explorer's blessing <small>Complete chapters to earn supplies.</small></footer></section>
+<section class="panel"><header><div><small>AROUND YOU</small><h2>WORLD NOTES</h2></div><span>✿</span></header><div class="note">🌲 <div><b>Whisperwood</b><small>Tall trees and soft footsteps.</small></div></div><div class="note">💎 <div><b>Moonstone Hollow</b><small>Glowshards sparkle after dusk.</small></div></div><div class="note">🫐 <div><b>Berry patches</b><small>A good snack for the road.</small></div></div></section>
+<section class="panel"><header><div><small>MAKE A LITTLE HOME</small><h2>YOUR CAMP</h2></div><span>⌂</span></header><div id="campState" class="camp">♨ <div><b>No camp yet</b><small>Craft a campfire to make a safe place.</small></div></div><button id="rest" class="side-button" disabled>REST AT CAMP →</button><button id="campCraft" class="side-button alt">OPEN CRAFTING ＋</button></section>
+<div class="tip">✦ <p><b>Little hint</b><br>Gather wood and stone first. You can build your first campfire from the craft menu.</p></div>
+</aside></main>
+<div class="modal" id="craftModal" hidden><section class="craft-card"><header><div><small>MAKE USEFUL THINGS</small><h2>CRAFTING TABLE</h2><p>Turn the things you find into a place of your own.</p></div><button id="closeCraft">×</button></header><div id="recipes" class="recipes"></div><footer>CRAFTED ITEMS APPEAR IN YOUR WORLD.</footer></section></div>
+<div id="toast" class="toast"></div><script src="/pixazy.js" defer></script></body></html>
