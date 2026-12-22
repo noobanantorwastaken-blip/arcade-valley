@@ -9,7 +9,7 @@
 <header class="topbar">
 <a class="brand" href="/" aria-label="Pixazy Elderglen"><span class="brand-mark"><i></i><i></i><i></i><i></i></span><span class="brand-copy">PIXAZY <b>:</b> ELDERGLEN<small>AN OPEN-WORLD PIXEL ADVENTURE</small></span></a>
 <div class="world-status"><i></i><span>THE WILDS ARE AWAKE</span></div>
-<div class="topbar-right"><div class="day-chip"><span>DAY</span><b id="dayNumber">01</b></div><div class="time-chip"><span id="timeIcon">☀</span><b id="clockText">08:00</b></div><button class="journal-toggle" id="journalToggleButton" aria-controls="worldJournal" aria-expanded="false">☷ JOURNAL</button><button class="top-icon" id="soundButton" title="Toggle sound" aria-label="Toggle sound">♫</button><button class="top-icon fullscreen-button" id="fullscreenButton" title="Enter fullscreen" aria-label="Enter fullscreen">⛶</button><button class="top-icon" id="pauseButton" title="Pause game" aria-label="Pause game">Ⅱ</button></div>
+<div class="topbar-right"><div class="day-chip"><span>DAY</span><b id="dayNumber">01</b></div><div class="time-chip"><span id="timeIcon">☀</span><b id="clockText">08:00</b></div><button class="journal-toggle" id="journalToggleButton" aria-controls="worldJournal" aria-expanded="false">☷ JOURNAL</button><button class="top-icon" id="soundButton" title="Toggle sound" aria-label="Toggle sound">♫</button><button class="top-icon" id="pauseButton" title="Pause game" aria-label="Pause game">Ⅱ</button></div>
 </header>
 <main class="game-layout" id="gameLayout"><section class="game-column">
 <div class="stats-row">
@@ -19,7 +19,7 @@
 <div class="biome-chip"><i></i><span id="biomeName">SUNMEADOW</span></div>
 </div>
 <section class="world-frame">
-<div class="world-topline"><span class="world-title"><i class="live-pixel"></i> ELDERGLEN WILDERNESS</span><div class="world-tools"><label class="camera-control"><span>VIEW</span><select id="cameraModeSelect" class="camera-select" aria-label="Camera view"><option value="overview">Overview</option><option value="first">First person</option><option value="front">Third-person front</option><option value="right">Third-person right</option></select></label><span id="weatherLabel">CLEAR SKIES</span></div></div>
+<div class="world-topline"><span class="world-title"><i class="live-pixel"></i> ELDERGLEN WILDERNESS</span><div class="world-tools"><label class="camera-control"><span>VIEW</span><select id="cameraModeSelect" class="camera-select" aria-label="Camera view"><option value="overview">Overview</option><option value="first">First person</option><option value="front">Third-person front</option><option value="right">Third-person right</option></select></label><button type="button" class="world-fullscreen" id="fullscreenButton" title="Enter fullscreen" aria-label="Enter fullscreen">⛶ FULLSCREEN</button><span id="weatherLabel">CLEAR SKIES</span></div></div>
 <div class="world-wrap" id="worldWrap">
 <canvas id="worldCanvas" width="480" height="300" aria-label="3D pixelated fantasy survival world"></canvas>
 <div class="world-overlay top-left-hint" id="locationLabel">SUNMEADOW MEADOWS</div>
