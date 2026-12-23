@@ -14,10 +14,30 @@ function showPage(name,writeHistory=true){
  document.getElementById('crumbPage').textContent=titles[name].toUpperCase();
  if(writeHistory&&location.pathname!==routes[name])history.pushState({page:name},'',routes[name]);
 }
-function routeFromPath(){const path=location.pathname.replace(/\/$/,'');const found=Object.keys(routes).find(k=>routes[k]===path);if(found){showLogin();return;}showLogin();}
-loginForm.addEventListener('submit',e=>{e.preventDefault();loginNotice.textContent='Sign-in is not active yet. The secure Orbyte authentication backend must be configured before credentials can be verified. No password was sent or stored.';});
+function pageFromPath(){return Object.keys(routes).find(k=>routes[k]===location.pathname.replace(/\/$/,''))||'overview';}
+async function checkSession(){
+ try{
+  const response=await fetch('/api/session',{credentials:'same-origin',cache:'no-store'});
+  if(!response.ok){showLogin();return false;}
+  showPage(pageFromPath(),false);return true;
+ }catch{showLogin();return false;}
+}
+loginForm.addEventListener('submit',async e=>{
+ e.preventDefault();
+ const button=loginForm.querySelector('button[type="submit"]');
+ button.disabled=true;loginNotice.textContent='Signing in…';
+ try{
+  const response=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({username:document.getElementById('username').value.trim(),password:document.getElementById('password').value})});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error||'Sign-in failed.');
+  loginForm.reset();loginNotice.textContent='';showPage('overview');
+ }catch(error){loginNotice.textContent=error.message||'Could not connect. Please try again.';}
+ finally{button.disabled=false;}
+});
 document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b){e.preventDefault();showPage(b.dataset.page);}});
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.go)));
-document.getElementById('signOut').addEventListener('click',()=>{history.pushState({},'','/admin/login');showLogin();loginForm.reset();});
-window.addEventListener('popstate',routeFromPath);
-routeFromPath();
+document.getElementById('signOut').addEventListener('click',async()=>{
+ try{await fetch('/api/logout',{method:'POST',credentials:'same-origin'});}finally{history.pushState({},'','/admin/login');showLogin();loginForm.reset();}
+});
+window.addEventListener('popstate',()=>{checkSession();});
+checkSession();
