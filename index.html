@@ -1,83 +1,11 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#17243a">
-<meta name="description" content="Pixazy: Elderglen. Explore a 3D pixelated fantasy wilderness, gather supplies, craft a camp and discover the secrets of the forest.">
-<title>Pixazy: Elderglen — A tiny world, a big adventure</title>
-<link rel="icon" href="/pixazy.svg" type="image/svg+xml"><link rel="stylesheet" href="/pixazy.css?v=inventory-redesign-2">
-</head><body>
-<header class="topbar">
-<a class="brand" href="/" aria-label="Pixazy Elderglen"><span class="brand-mark"><i></i><i></i><i></i><i></i></span><span class="brand-copy">PIXAZY <b>:</b> ELDERGLEN<small>AN OPEN-WORLD PIXEL ADVENTURE</small></span></a>
-<div class="world-status"><i></i><span>THE WILDS ARE AWAKE</span></div>
-<div class="topbar-right"><div class="day-chip"><span>DAY</span><b id="dayNumber">01</b></div><div class="time-chip"><span id="timeIcon">☀</span><b id="clockText">08:00</b></div><button class="journal-toggle" id="journalToggleButton" aria-controls="worldJournal" aria-expanded="false">☷ JOURNAL</button><button class="top-icon" id="soundButton" title="Toggle sound" aria-label="Toggle sound">♫</button><button class="top-icon" id="pauseButton" title="Pause game" aria-label="Pause game">Ⅱ</button></div>
-</header>
-<main class="game-layout" id="gameLayout"><section class="game-column">
-<div class="stats-row">
-<div class="stat-card"><span class="stat-symbol">✦</span><div class="stat-copy"><small>SPIRIT</small><div class="meter"><i id="spiritMeter"></i></div></div><b id="spiritValue">100</b></div>
-<div class="stat-card hunger-card"><span class="stat-symbol">♡</span><div class="stat-copy"><small>HUNGER</small><div class="meter"><i id="hungerMeter"></i></div></div><b id="hungerValue">100</b></div>
-<div class="stat-card energy-card"><span class="stat-symbol">⚡</span><div class="stat-copy"><small>ENERGY</small><div class="meter"><i id="energyMeter"></i></div></div><b id="energyValue">100</b></div>
-<div class="biome-chip"><i></i><span id="biomeName">SUNMEADOW</span></div>
-</div>
-<section class="world-frame">
-<div class="world-topline"><span class="world-title"><i class="live-pixel"></i> ELDERGLEN WILDERNESS</span><div class="world-tools"><label class="camera-control"><span>VIEW</span><select id="cameraModeSelect" class="camera-select" aria-label="Camera view"><option value="overview">Overview</option><option value="first">First person</option><option value="front">Third-person front</option><option value="right">Third-person right</option></select></label><button type="button" class="world-fullscreen" id="fullscreenButton" title="Enter fullscreen" aria-label="Enter fullscreen">⛶ FULLSCREEN</button><span id="weatherLabel">CLEAR SKIES</span></div></div>
-<div class="world-wrap" id="worldWrap">
-<canvas id="worldCanvas" width="480" height="300" aria-label="3D pixelated fantasy survival world"></canvas>
-<div class="world-overlay top-left-hint" id="locationLabel">SUNMEADOW MEADOWS</div>
-<div class="minimap-wrap"><div class="minimap-title">WORLD MAP <span>●</span></div><canvas id="minimap" width="144" height="144"></canvas></div>
-<div class="world-message" id="worldMessage" aria-live="polite"></div>
-<div class="interaction-prompt" id="interactionPrompt" hidden><kbd>E</kbd><span id="interactionText">Gather</span></div>
-<div class="start-overlay" id="startOverlay"><div class="start-card">
-<div class="start-emblem">✦<i></i></div><div class="eyebrow">A NEW WORLD IS WAITING</div><h1>ELDER<span>GLEN</span></h1>
-<p>A quiet meadow. An ancient forest. A thousand little things to discover.</p>
-<div class="start-features"><span>✿ GATHER</span><span>⌂ BUILD</span><span>✧ EXPLORE</span></div>
-<button class="pixel-button primary start-button" id="startButton">BEGIN ADVENTURE <b>→</b></button>
-<button class="continue-button" id="continueButton" hidden>Continue saved world</button>
-<small>WASD / ARROWS TO MOVE · E TO INTERACT</small>
-</div></div>
-<div class="pause-overlay" id="pauseOverlay" hidden><div class="pause-card"><div class="eyebrow">TAKE A BREATHER</div><h2>PAUSED</h2><p>Your world is waiting right where you left it.</p><button class="pixel-button primary" id="resumeButton">BACK TO THE WORLD</button><button class="soft-button" id="saveQuitButton">SAVE & RETURN TO TITLE</button></div></div>
-</div>
-<div class="world-footer"><span><i></i> AUTOSAVE ON</span><span id="saveLabel">WORLD READY</span><span>SEED <b id="seedLabel">------</b></span></div>
-</section>
-<div class="inventory-bar">
-<button type="button" class="inventory-button" id="inventoryOpen"><span>▤</span> INVENTORY <kbd>I</kbd></button>
-<div class="quickbar" aria-label="Quick inventory slots">
-<button type="button" class="quick-slot selected" data-quick-slot="0" aria-pressed="true" title="Select wood slot"><kbd>1</kbd><span>🪵</span><b data-slot-count>0</b><small>WOOD</small></button>
-<button type="button" class="quick-slot" data-quick-slot="1" aria-pressed="false" title="Select stone slot"><kbd>2</kbd><span>◆</span><b data-slot-count>0</b><small>STONE</small></button>
-<button type="button" class="quick-slot" data-quick-slot="2" aria-pressed="false" title="Select berries slot"><kbd>3</kbd><span>🫐</span><b data-slot-count>0</b><small>BERRIES</small></button>
-<button type="button" class="quick-slot" data-quick-slot="3" aria-pressed="false" title="Select glowshards slot"><kbd>4</kbd><span>✧</span><b data-slot-count>0</b><small>GLOWSHARDS</small></button>
-<button type="button" class="quick-slot" data-quick-slot="4" aria-pressed="false" title="Select meals slot"><kbd>5</kbd><span>♨</span><b data-slot-count>0</b><small>MEALS</small></button>
-</div>
-<button type="button" class="craft-button" id="craftOpen"><span>＋</span> CRAFT</button>
-</div>
-<div class="mobile-controls"><div class="dpad"><button data-dir="up">▲</button><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div><button class="touch-use" id="touchInteract">E <small>USE</small></button></div>
-<div class="controls-hint"><span>WASD MOVE</span><span>DRAG LOOK</span><span>E USE</span><span>C CRAFT</span></div>
-</section>
-<aside class="side-column" id="worldJournal">
-<section class="side-panel"><div class="side-panel-heading"><div><small>YOUR FIRST STEPS</small><h2>FIELD JOURNAL</h2></div><span class="journal-icon">✎</span></div>
-<div class="quest-intro">The old forest has plenty to offer. Start small, adventurer.</div>
-<div class="quest-progress"><div><b id="questStep">01</b><span id="questStepName">A humble beginning</span></div><div class="tiny-progress"><i id="questProgressBar"></i></div></div>
-<div class="quest-list" id="questList"></div><div class="quest-reward"><span>✧</span><div><b>Explorer's blessing</b><small>Complete chapters to earn supplies.</small></div></div></section>
-<section class="side-panel nearby-panel"><div class="side-panel-heading"><div><small>AROUND YOU</small><h2>WORLD NOTES</h2></div><span class="notes-icon">✿</span></div>
-<div class="nearby-note"><span>🌲</span><div><b>Whisperwood</b><small>Tall trees and soft footsteps.</small></div></div>
-<div class="nearby-note"><span>💎</span><div><b>Moonstone Hollow</b><small>Glowshards sparkle after dusk.</small></div></div>
-<div class="nearby-note"><span>🫐</span><div><b>Berry patches</b><small>A good snack for the road.</small></div></div></section>
-<section class="side-panel camp-panel"><div class="side-panel-heading"><div><small>MAKE A LITTLE HOME</small><h2>YOUR CAMP</h2></div><span class="camp-icon">⌂</span></div>
-<div class="camp-status" id="campStatus"><span>♨</span><div><b>No camp yet</b><small>Craft a campfire to make a safe place.</small></div></div>
-<button class="camp-action" id="restButton" disabled>REST AT CAMP →</button></section>
-<div class="world-tip"><span>✦</span><p><b>Little hint</b><br>Gather wood and stone first. You can build your first campfire from the craft menu.</p></div>
-</aside></main>
-<div class="modal-backdrop" id="inventoryModal" hidden><section class="inventory-modal" role="dialog" aria-modal="true" aria-labelledby="inventoryTitle">
-<div class="modal-heading"><div><div class="eyebrow">WHAT YOU'RE CARRYING</div><h2 id="inventoryTitle">INVENTORY</h2><p>Your gathered supplies and crafted food.</p></div><button class="modal-close" data-close-modal="inventoryModal" aria-label="Close inventory">×</button></div>
-<div class="inventory-grid">
-<button type="button" class="inventory-item" data-inventory-item="wood" aria-pressed="true"><span>🪵</span><div><b>Wood</b><small>Building material</small></div><strong id="woodCount">0</strong></button>
-<button type="button" class="inventory-item" data-inventory-item="fiber" aria-pressed="false"><span>♧</span><div><b>Fiber</b><small>Soft plant fiber</small></div><strong id="fiberCount">0</strong></button>
-<button type="button" class="inventory-item" data-inventory-item="stone" aria-pressed="false"><span>◆</span><div><b>Stone</b><small>Crafting material</small></div><strong id="stoneCount">0</strong></button>
-<button type="button" class="inventory-item" data-inventory-item="berries" aria-pressed="false"><span>🫐</span><div><b>Berries</b><small>Small snack · press Q to eat</small></div><strong id="berriesCount">0</strong></button>
-<button type="button" class="inventory-item" data-inventory-item="crystals" aria-pressed="false"><span>✧</span><div><b>Glowshards</b><small>Glowing crystals</small></div><strong id="crystalsCount">0</strong></button>
-<button type="button" class="inventory-item" data-inventory-item="meals" aria-pressed="false"><span>♨</span><div><b>Meals</b><small>Prepared food · press Q to eat</small></div><strong id="mealsCount">0</strong></button>
-</div><div class="inventory-detail" aria-live="polite"><div class="inventory-detail-art" id="inventoryItemIcon">🪵</div><div class="inventory-detail-copy"><div class="inventory-detail-top"><span id="inventoryItemType">Material</span><b id="inventoryItemAmount">0</b></div><h3 id="inventoryItemName">Wood</h3><p id="inventoryItemDescription">Sturdy pieces gathered from trees. Used to build your camp.</p></div><button type="button" class="inventory-use" id="inventoryUseButton" disabled>MATERIAL</button></div><div class="inventory-footer">SELECT A SLOT WITH 1–5 · FOOD CAN BE USED HERE OR WITH Q.</div>
-</section></div><div class="modal-backdrop" id="craftModal" hidden><section class="craft-modal" role="dialog" aria-modal="true" aria-labelledby="craftTitle">
-<div class="modal-heading"><div><div class="eyebrow">MAKE USEFUL THINGS</div><h2 id="craftTitle">CRAFTING TABLE</h2><p>Turn the things you find into a place of your own.</p></div><button class="modal-close" data-close-modal="craftModal" aria-label="Close crafting">×</button></div>
-<div class="recipe-grid" id="recipeGrid"></div><div class="craft-footer"><span>CRAFTED ITEMS APPEAR IN YOUR WORLD.</span><span>✦ TAKE YOUR TIME.</span></div>
-</section></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="/pixazy.js?v=e207f11" defer></script></body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b2b"><meta name="description" content="Orbyte staff administration centre"><title>Orbyte Admin Centre</title><link rel="icon" href="https://orbyte.fun/assets/icon.png"><link rel="stylesheet" href="/admin.css"></head><body>
+<div id="loginView" class="login-shell"><div class="login-card"><a class="brand" href="#"><img src="https://orbyte.fun/assets/icon.png" alt=""><span>ORBYTE<small>ADMIN CENTRE</small></span></a><div class="eyebrow">STAFF ACCESS</div><h1>Welcome back.</h1><p class="muted">Sign in with your individual staff account to continue.</p><form id="loginForm"><label>Staff username<input id="username" autocomplete="username" required placeholder="Enter your username"></label><label>Password<input id="password" type="password" autocomplete="current-password" required placeholder="Enter your password"></label><button class="primary" type="submit">Sign in <span>→</span></button><p id="loginNotice" class="notice">Authentication is not connected yet. No credentials are checked or stored by this preview.</p></form><div class="login-foot">ORBYTE · YOUR INTERNET. YOUR WAY.</div></div><div class="login-aside"><div class="orb"></div><div><span class="eyebrow">THE STAFF WORKSPACE</span><h2>Keep the community<br>safe and moving.</h2><p>One calm place for support, moderation and platform operations.</p></div><div class="aside-bottom">SECURE ACCESS · ROLE-BASED PERMISSIONS</div></div></div>
+<div id="appView" class="app-shell" hidden><aside class="sidebar"><a class="brand side-brand" href="#"><img src="https://orbyte.fun/assets/icon.png" alt=""><span>ORBYTE<small>ADMIN CENTRE</small></span></a><div class="workspace-label">WORKSPACE</div><nav id="nav"><button class="nav-item active" data-page="overview"><span>▦</span> Overview</button><button class="nav-item" data-page="users"><span>♙</span> Users</button><button class="nav-item" data-page="moderation"><span>◈</span> Moderation</button><button class="nav-item" data-page="servers"><span>▤</span> Servers</button><button class="nav-item" data-page="logs"><span>≡</span> Audit logs</button><button class="nav-item" data-page="staff"><span>♧</span> Staff</button><button class="nav-item" data-page="chat"><span>◌</span> Admin chat</button></nav><div class="sidebar-bottom"><div class="connection"><i></i><div><b>Backend disconnected</b><small>Preview mode</small></div></div><button id="signOut" class="signout">↪ Sign out</button></div></aside><main class="main"><header class="top"><div><div class="crumb">ORBYTE / <span id="crumbPage">OVERVIEW</span></div><h1 id="pageTitle">Overview</h1></div><div class="top-right"><span class="preview-pill">PREVIEW MODE</span><div class="avatar">A</div></div></header><div class="content"><section id="page-overview" class="page active"><div class="welcome"><div><span class="eyebrow">PLATFORM PULSE</span><h2>Good to have you here.</h2><p>Here’s the admin workspace at a glance.</p></div><span class="welcome-mark">✳</span></div><div class="stats"><article class="stat"><span>Total users</span><b>—</b><small>Waiting for API connection</small></article><article class="stat"><span>Servers</span><b>—</b><small>Waiting for API connection</small></article><article class="stat"><span>Open reports</span><b>—</b><small>Waiting for API connection</small></article><article class="stat"><span>Messages today</span><b>—</b><small>Waiting for API connection</small></article></div><div class="two-col"><section class="panel"><div class="panel-head"><div><span class="eyebrow">OPERATIONS</span><h3>Admin activity</h3></div><span class="tag">LIVE DATA OFF</span></div><div class="empty"><span>◷</span><b>No activity to show</b><p>Verified admin actions will appear here after the audit API is connected.</p></div></section><section class="panel"><div class="panel-head"><div><span class="eyebrow">QUICK ACCESS</span><h3>Workspace</h3></div></div><button class="quick-link" data-go="moderation"><span>◈</span><div><b>Moderation queue</b><small>Review reports and appeals</small></div><i>→</i></button><button class="quick-link" data-go="servers"><span>▤</span><div><b>Server management</b><small>Review community spaces</small></div><i>→</i></button><button class="quick-link" data-go="chat"><span>◌</span><div><b>Admin discussions</b><small>Coordinate with the team</small></div><i>→</i></button></section></div></section>
+<section id="page-users" class="page"><div class="panel"><div class="panel-head"><div><span class="eyebrow">COMMUNITY</span><h3>User directory</h3></div><span class="tag">API REQUIRED</span></div><div class="toolbar"><input placeholder="Search username or user ID" disabled><button class="secondary" disabled>Search</button></div><div class="empty"><span>♙</span><b>User records are not connected</b><p>Connect an authenticated Orbyte user-lookup endpoint to search accounts and view moderation history.</p></div></div></section>
+<section id="page-moderation" class="page"><div class="panel"><div class="panel-head"><div><span class="eyebrow">TRUST & SAFETY</span><h3>Moderation queue</h3></div><span class="tag">API REQUIRED</span></div><div class="tabs"><span class="tab selected">Reports</span><span class="tab">Appeals</span><span class="tab">Recent actions</span></div><div class="empty"><span>◈</span><b>Nothing connected yet</b><p>Reports, warnings, kicks and bans will appear after the moderation API is configured. Every action must be permission-checked and audited.</p></div></div></section>
+<section id="page-servers" class="page"><div class="panel"><div class="panel-head"><div><span class="eyebrow">COMMUNITIES</span><h3>Server management</h3></div><span class="tag">API REQUIRED</span></div><div class="empty"><span>▤</span><b>Server directory unavailable</b><p>Connect the Orbyte server-management API to inspect, restrict or remove servers. Permanent deletion should require owner approval.</p></div></div></section>
+<section id="page-logs" class="page"><div class="panel"><div class="panel-head"><div><span class="eyebrow">ACCOUNTABILITY</span><h3>Audit log</h3></div><span class="tag">API REQUIRED</span></div><div class="empty"><span>≡</span><b>No audit events loaded</b><p>Successful actions will be recorded server-side with actor, target, reason and timestamp.</p></div></div></section>
+<section id="page-staff" class="page"><div class="panel"><div class="panel-head"><div><span class="eyebrow">ACCESS CONTROL</span><h3>Staff & permissions</h3></div><span class="tag">API REQUIRED</span></div><div class="empty"><span>♧</span><b>Staff directory not connected</b><p>Individual staff accounts and role-based permissions will be managed by the authenticated backend.</p></div></div></section>
+<section id="page-chat" class="page"><div class="panel"><div class="panel-head"><div><span class="eyebrow">STAFF COORDINATION</span><h3>Admin chat</h3></div><span class="tag">NOT CONNECTED</span></div><div class="empty"><span>◌</span><b>Private staff chat is not connected</b><p>This area needs a private, authenticated messaging service. Notion can coordinate staff work, but it does not provide live Orbyte chat here.</p></div></div></section>
+<footer>ORBYTE ADMIN CENTRE <span>YOUR INTERNET. YOUR WAY.</span></footer></div></main></div><script src="/admin.js" defer></script></body></html>
