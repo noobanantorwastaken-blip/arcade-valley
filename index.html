@@ -68,7 +68,7 @@
 const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
 const names=["B","A#","A","G#","G","F#","F","E","D#","D","C#","C"];
 const drumNames=["Kick","Snare","Clap","Rim","Closed Hat","Open Hat","Low Tom","High Tom","Crash","Ride"];
-const notes=new Set(),drums=new Set(),arrangement=new Set(["0:0","0:1","1:0","1:1","2:0","2:1","3:0","3:1"]);
+const notes=new Set(),drums=new Set(),arrangement=new Set(["0:0","0:1","1:0","1:1"]);
 let sound="piano",playing=false,step=0,bar=0,timer=null,audio=null,master=.75,volumes={instrument:.85,drums:.9,bass:.8,master:.75};
 const key=(r,c)=>r+":"+c;
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),1800)}
