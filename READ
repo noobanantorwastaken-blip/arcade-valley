@@ -25549,13 +25549,28 @@ async function handleApi(request, env, url, ctx) {
       if (!isDatabaseOwner(user)) return json3({ error: "Only the Orbyte owner may set account passwords" }, 403);
       return adminSetAccountPassword(request, env, user, decodeURIComponent(ownerSetPasswordMatch[1]));
     }
-    if (method === "GET" && path === "/api/admin/users") {
-      return adminListUsers(env, url);
-    }
+if (method === "GET" && path === "/api/admin/users") {
+  const admin = await requireAdmin(request, env);
+  if (admin instanceof Response) return admin;
+
+  return adminListUsers(env, url);
+}
     const adminUserProfileMatch = path.match(/^\/api\/admin\/users\/([^/]+)\/profile$/);
-    if (adminUserProfileMatch && method === "GET") return adminGetUserProfile(env, user, adminUserProfileMatch[1]);
+if (adminUserProfileMatch && method === "GET") {
+  if (!hasAdminAccess(user)) {
+    return json3({ error: "Administrator access required" }, 403);
+  }
+
+  return adminGetUserProfile(env, user, adminUserProfileMatch[1]);
+}
     const adminServerActionMatch = path.match(/^\/api\/admin\/servers\/([^/]+)\/enforce$/);
-    if (adminServerActionMatch && method === "POST") return adminEnforceServerReport(request, env, user, adminServerActionMatch[1]);
+if (adminServerActionMatch && method === "POST") {
+  if (!hasAdminAccess(user)) {
+    return json3({ error: "Administrator access required" }, 403);
+  }
+
+  return adminEnforceServerReport(request, env, user, adminServerActionMatch[1]);
+}
     const adminUserBadgesMatch = path.match(/^\/api\/admin\/users\/([^/]+)\/badges$/);
     if (adminUserBadgesMatch && method === "PATCH") {
       if (!hasAdminAccess(user)) return json3({ error: "Administrator access required" }, 403);
@@ -25567,9 +25582,13 @@ async function handleApi(request, env, url, ctx) {
       return adminUpdateUserPlus(request, env, user, adminUserPlusMatch[1]);
     }
     const adminUserRoleMatch = path.match(/^\/api\/admin\/users\/([^/]+)\/role$/);
-    if (adminUserRoleMatch && method === "PATCH") {
-      return adminUpdateUserRole(request, env, user, adminUserRoleMatch[1]);
-    }
+if (adminUserRoleMatch && method === "PATCH") {
+  if (!hasAdminAccess(user)) {
+    return json3({ error: "Administrator access required" }, 403);
+  }
+
+  return adminUpdateUserRole(request, env, user, adminUserRoleMatch[1]);
+}
     const adminUserResetNameMatch = path.match(/^\/api\/admin\/users\/([^/]+)\/reset-name$/);
     if (adminUserResetNameMatch && method === "POST") {
       if (!hasAdminAccess(user)) return json3({ error: "Administrator access required" }, 403);
@@ -25580,16 +25599,30 @@ async function handleApi(request, env, url, ctx) {
       if (!hasAdminAccess(user)) return json3({ error: "Administrator access required" }, 403);
       return adminGiveDiamonds(request, env, user, adminUserDiamondsMatch[1]);
     }
-    const adminAppealMatch = path.match(/^\/api\/admin\/appeals\/([^/]+)$/);
-    if (adminAppealMatch && method === "POST") return adminUpdateAppeal(request, env, user, adminAppealMatch[1]);
-    const adminReportMatch = path.match(/^\/api\/admin\/reports\/([^/]+)$/);
-    if (adminReportMatch && method === "POST") {
-      return adminUpdateReport(request, env, user, adminReportMatch[1]);
-    }
-    const violationMatch = path.match(/^\/api\/admin\/users\/([^/]+)\/violations$/);
-    if (violationMatch && method === "POST") {
-      return adminCreateViolation(request, env, user, violationMatch[1]);
-    }
+const adminAppealMatch = path.match(/^\/api\/admin\/appeals\/([^/]+)$/);
+if (adminAppealMatch && method === "POST") {
+  if (!hasAdminAccess(user)) {
+    return json3({ error: "Administrator access required" }, 403);
+  }
+
+  return adminUpdateAppeal(request, env, user, adminAppealMatch[1]);
+}
+const adminReportMatch = path.match(/^\/api\/admin\/reports\/([^/]+)$/);
+if (adminReportMatch && method === "POST") {
+  if (accountStaffRank(user) < ACCOUNT_STAFF_RANK.moderator) {
+    return json3({ error: "Moderator access required" }, 403);
+  }
+
+  return adminUpdateReport(request, env, user, adminReportMatch[1]);
+}
+const violationMatch = path.match(/^\/api\/admin\/users\/([^/]+)\/violations$/);
+if (violationMatch && method === "POST") {
+  if (!hasAdminAccess(user)) {
+    return json3({ error: "Administrator access required" }, 403);
+  }
+
+  return adminCreateViolation(request, env, user, violationMatch[1]);
+}
   }
   return json3({ error: "Not found" }, 404);
 }
@@ -32700,21 +32733,70 @@ async function adminSendAnnouncementBatch(request, env, owner) {
 __name(adminSendAnnouncementBatch, "adminSendAnnouncementBatch");
 async function adminListUsers(env, url) {
   const query = cleanText(url.searchParams.get("query") || "", 80).trim();
-  const like = `%${query.replace(/[\%_]/g, "\\$&")}%`;
-  const result = query ? await env.DB.prepare(`SELECT * FROM users WHERE id=? OR username LIKE ? ESCAPE '' COLLATE NOCASE OR display_name LIKE ? ESCAPE '' COLLATE NOCASE ORDER BY created_at DESC LIMIT 100`).bind(query, like, like).all() : await env.DB.prepare(`SELECT * FROM users ORDER BY created_at DESC LIMIT 100`).all();
+  const like = `%${query}%`;
+
+  const result = query
+    ? await env.DB.prepare(`
+        SELECT * FROM users
+        WHERE id=?
+          OR username LIKE ? COLLATE NOCASE
+          OR display_name LIKE ? COLLATE NOCASE
+        ORDER BY created_at DESC
+        LIMIT 100
+      `).bind(query, like, like).all()
+    : await env.DB.prepare(`
+        SELECT * FROM users
+        ORDER BY created_at DESC
+        LIMIT 100
+      `).all();
+
   const rows = result.results || [];
-  const tables = await env.DB.prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name IN ('user_entitlements','support_staff')`).all();
-  const names2 = new Set((tables.results || []).map((x) => x.name));
-  const plus = /* @__PURE__ */ new Set(), support = /* @__PURE__ */ new Set();
+
+  const tables = await env.DB.prepare(`
+    SELECT name FROM sqlite_master
+    WHERE type='table'
+      AND name IN ('user_entitlements','support_staff')
+  `).all();
+
+  const names2 = new Set((tables.results || []).map(x => x.name));
+  const plus = new Set();
+  const support = new Set();
+
   if (rows.length && names2.has("user_entitlements")) {
-    const found = await env.DB.prepare(`SELECT user_id FROM user_entitlements WHERE tier='plus' AND (expires_at IS NULL OR expires_at>?)`).bind(Date.now()).all();
+    const found = await env.DB.prepare(`
+      SELECT user_id FROM user_entitlements
+      WHERE tier='plus'
+        AND (expires_at IS NULL OR expires_at>?)
+    `).bind(Date.now()).all();
+
     for (const x of found.results || []) plus.add(x.user_id);
   }
+
   if (rows.length && names2.has("support_staff")) {
-    const found = await env.DB.prepare(`SELECT user_id FROM support_staff`).all();
+    const found = await env.DB.prepare(
+      `SELECT user_id FROM support_staff`
+    ).all();
+
     for (const x of found.results || []) support.add(x.user_id);
   }
-  return json3({ users: rows.map((row) => ({ ...row, role: rawAccountRole(row), badges: parseBadgeList(row.badges), plus_active: plus.has(row.id) ? 1 : 0, support_active: support.has(row.id) ? 1 : 0 })), manual_badges: MANUAL_BADGES });
+
+  return json3({
+    users: rows.map(row => ({
+      id: row.id,
+      username: row.username,
+      discriminator: row.discriminator,
+      display_name: row.display_name,
+      avatar_url: row.avatar_url,
+      role: rawAccountRole(row),
+      badges: parseBadgeList(row.badges),
+      account_status: row.account_status,
+      suspension_until: row.suspension_until,
+      created_at: row.created_at,
+      plus_active: plus.has(row.id) ? 1 : 0,
+      support_active: support.has(row.id) ? 1 : 0
+    })),
+    manual_badges: MANUAL_BADGES
+  });
 }
 __name(adminListUsers, "adminListUsers");
 async function adminUpdateUserBadges(request, env, admin, targetUserId) {
@@ -33514,6 +33596,15 @@ __name(adminGetUserProfile, "adminGetUserProfile");
 async function adminEnforceServerReport(request, env, admin, serverId) {
   const body = await readJson(request) || {};
   const actions = Array.isArray(body.actions) ? body.actions : [];
+  if (actions.includes("delete_server")) {
+  return json3({
+    error: "Server deletion requires a separate owner-approved confirmation workflow"
+  }, 403);
+}
+const allowedServerActions = new Set(["disable_invites", "reset_name"]);
+if (actions.some(action => !allowedServerActions.has(action))) {
+  return json3({ error: "Invalid server enforcement action" }, 400);
+}
   const ownerPunishment = body.owner_punishment || { action: body.punish_scope ? "warning" : "none", duration_hours: 168 };
   const memberPunishment = body.member_punishment || { action: body.punish_scope === "all" ? "warning" : "none", duration_hours: 24 };
   const allowed = /* @__PURE__ */ new Set(["none", "warning", "suspension", "ban"]);
@@ -33575,10 +33666,6 @@ async function adminEnforceServerReport(request, env, admin, serverId) {
     if (limitationMask) {
       statements.push(env.DB.prepare(`INSERT INTO account_limitations(id,user_id,violation_id,limitation_mask,status,expires_at,created_by,created_at,updated_at) VALUES(?,?,?,?,'active',?,?,?,?)`).bind(prefixedId("lim"), target.uid, violationId, limitationMask, limitationUntil, admin.id, now, now));
     }
-    if (action === "suspension") {
-      statements.push(env.DB.prepare("UPDATE users SET account_status='suspended',suspension_until=?,auto_standing_suspended=0 WHERE id=?").bind(suspensionUntil, target.uid));
-      statements.push(env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(target.uid));
-    }
     if (action === "ban") {
       statements.push(env.DB.prepare("UPDATE users SET account_status='banned',suspension_until=NULL,auto_standing_suspended=0 WHERE id=?").bind(target.uid));
       statements.push(env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(target.uid));
@@ -33611,7 +33698,6 @@ async function adminEnforceServerReport(request, env, admin, serverId) {
     `).bind(serverId));
     statements.push(env.DB.prepare("DELETE FROM servers WHERE id=?").bind(serverId));
   }
-  statements.push(env.DB.prepare("INSERT INTO admin_actions (id,admin_id,action,target_user_id,report_id,notes,created_at) VALUES (?,?,?,?,?,?,?)").bind(prefixedId("act"), admin.id, `server_enforcement:${actions.join(",") || "violations"}`, server.owner_id, reportId, `owner=${ownerPunishment.action}; members=${memberPunishment.action}; ${violationTitle}`, now));
   if (statements.length) {
     const D1_BATCH_SIZE = 20;
     for (let offset = 0; offset < statements.length; offset += D1_BATCH_SIZE) {
@@ -42224,6 +42310,17 @@ async function requireUser(request, env) {
     user.account_status = "active";
     user.suspension_until = null;
   }
+  return user;
+}
+async function requireAdmin(request, env) {
+  const user = await requireUser(request, env);
+
+  if (user instanceof Response) return user;
+
+  if (!hasAdminAccess(user)) {
+    return json3({ error: "Administrator access required" }, 403);
+  }
+
   return user;
 }
 __name(requireUser, "requireUser");
@@ -51117,6 +51214,8 @@ async function adminListAllServers(env, url, admin) {
   const db = env.DB;
   const serverColumns = await getTableColumnSet(db, "servers");
   const userColumns = await getTableColumnSet(db, "users");
+  const memberColumns = await getTableColumnSet(db, "server_members");
+  const channelColumns = await getTableColumnSet(db, "channels");
   const query = String(url.searchParams.get("query") || "").trim().slice(0, 120);
   const limit = Math.min(100, Math.max(10, Number(url.searchParams.get("limit") || 50)));
   const page = Math.max(1, Number(url.searchParams.get("page") || 1));
@@ -51131,8 +51230,12 @@ async function adminListAllServers(env, url, admin) {
     serverColumns.has("created_at") ? "s.created_at" : "NULL AS created_at",
     userColumns.has("username") ? "owner.username AS owner_username" : "'' AS owner_username",
     userColumns.has("display_name") ? "owner.display_name AS owner_display_name" : userColumns.has("username") ? "owner.username AS owner_display_name" : "'' AS owner_display_name",
-    "(SELECT COUNT(*) FROM server_members sm WHERE sm.server_id=s.id) AS member_count",
-    "(SELECT COUNT(*) FROM channels c WHERE c.server_id=s.id) AS channel_count"
+memberColumns.has("server_id")
+  ? "(SELECT COUNT(*) FROM server_members sm WHERE sm.server_id=s.id) AS member_count"
+  : "0 AS member_count",
+channelColumns.has("server_id")
+  ? "(SELECT COUNT(*) FROM channels c WHERE c.server_id=s.id) AS channel_count"
+  : "0 AS channel_count"
   ];
   const clauses = [];
   const binds = [];
@@ -52590,7 +52693,7 @@ async function startWrapped2026Campaign(env, admin, ctx) {
 __name(startWrapped2026Campaign, "startWrapped2026Campaign");
 async function processWrapped2026CampaignBatch(env, limit = 25) {
   if (!env.DB) return;
-  try {
+  try {game_attacks
     await ensureWrappedCampaignSchema(env.DB);
   } catch {
     return;
@@ -52635,7 +52738,7 @@ Open Orbyte to see all your stats.`;
 __name(processWrapped2026CampaignBatch, "processWrapped2026CampaignBatch");
 async function rqDecideJoin(request, env, user, id2) {
   await rqSchema(env.DB);
-  const b = await readJson(request);
+ const b = await readJson(request);
   if (!["accept", "decline"].includes(b?.decision)) return json3({ error: "Invalid decision" }, 400);
   await env.DB.prepare("UPDATE roblox_join_requests SET status='pending' WHERE id=? AND user_id=? AND status='processing' AND processing_at<?").bind(id2, user.id, Date.now() - 12e4).run();
   const r = await env.DB.prepare("SELECT * FROM roblox_join_requests WHERE id=? AND user_id=?").bind(id2, user.id).first();
@@ -52781,7 +52884,7 @@ asn1js/build/index.es.js:
    * 
    * The above copyright notice and this permission notice shall be included in all
    * copies or substantial portions of the Software.
-   * 
+   *  
    * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
    * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
    * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
