@@ -1,74 +1,35 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090b10">
-<title>PX — a quiet place</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080b12"><title>PX — Field 01</title>
 <style>
-:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 42%,#17202b 0%,#0c1119 38%,#080a0f 78%);color:#edf2f8;display:grid;place-items:center;overflow:hidden}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(#ffffff24 .7px,transparent .7px);background-size:31px 31px;opacity:.24;mask-image:linear-gradient(transparent,black 25%,black 75%,transparent)}
-main{width:min(560px,calc(100% - 40px));text-align:center;position:relative;padding:48px 0}
-.mark{position:absolute;top:0;left:0;color:#8493a8;font-size:12px;letter-spacing:.24em}
-.signal{width:94px;height:94px;margin:0 auto 38px;border:1px solid #8298b54d;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 70px #7ea6d51c,inset 0 0 30px #7ea6d510;position:relative}
-.signal:before,.signal:after{content:"";position:absolute;border:1px solid #8298b52b;border-radius:50%;inset:-12px}
-.signal:after{inset:12px;background:radial-gradient(circle,#b9d8ff 0%,#6387b5 18%,#26384f 48%,transparent 70%);filter:blur(2px)}
-h1{font-size:clamp(28px,6vw,43px);font-weight:550;letter-spacing:-.045em;margin:0 0 13px}
-p{color:#9aa8b9;line-height:1.7;font-size:15px;margin:0 auto;max-width:390px}
-button{margin-top:32px;border:1px solid #8195ae66;background:#dceaff;color:#101722;border-radius:999px;padding:12px 23px;font-size:13px;font-weight:650;letter-spacing:.02em;cursor:pointer;transition:transform .2s,background .2s}
-button:hover{transform:translateY(-2px);background:#fff}
-button:focus-visible{outline:2px solid #a9c9f5;outline-offset:5px}
-#reply{min-height:28px;margin-top:23px;color:#c0d0e3;font-size:14px;letter-spacing:.02em}
-footer{position:fixed;bottom:22px;color:#647286;font-size:11px;letter-spacing:.16em}
-.fade{animation:fade .65s ease both}
-@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
-</style>
-</head>
+:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,sans-serif;--ink:#eaf1fc;--muted:#91a0b6}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080b12;color:var(--ink);overflow-x:hidden}body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 0%,#1a2940,transparent 55%);opacity:.65}
+header{height:66px;padding:0 clamp(18px,4vw,54px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff12;position:relative;z-index:2}.brand{font-size:12px;letter-spacing:.25em;color:#b9cbe3}.status{font-size:11px;letter-spacing:.14em;color:#77869b}.progress{display:flex;align-items:center;gap:9px;font-size:12px;color:#aebbd0}.dots{display:flex;gap:5px}.dot{width:7px;height:7px;border-radius:50%;background:#29384d}.dot.found{background:#a9d3ff;box-shadow:0 0 12px #8ec5ff}
+.intro{text-align:center;padding:34px 18px 20px;position:relative;z-index:1}.eyebrow{font-size:10px;letter-spacing:.28em;color:#71849f;margin-bottom:10px}h1{font-size:clamp(25px,4vw,36px);font-weight:550;letter-spacing:-.045em;margin:0 0 8px}.intro p{font-size:14px;color:var(--muted);margin:0}
+.stage-wrap{width:min(1000px,calc(100% - 28px));margin:0 auto 26px;position:relative}.stage{height:clamp(390px,55vw,570px);min-height:390px;position:relative;overflow:hidden;border:1px solid #91b6e01f;border-radius:18px;background:linear-gradient(180deg,#111d2c 0%,#172538 58%,#111a28 58%,#0c131e 100%);box-shadow:0 25px 90px #0008;isolation:isolate}
+.stage:before{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;background:radial-gradient(circle 170px at var(--mx,50%) var(--my,50%),transparent 0%,#03060bbd 100%);transition:background .08s}.ceiling{position:absolute;inset:0 0 42%;background:linear-gradient(135deg,#17263a,#0d1725);border-bottom:2px solid #8ba9ca22}.floor{position:absolute;bottom:0;left:0;right:0;height:42%;background:repeating-linear-gradient(90deg,transparent 0 95px,#ffffff08 96px 97px),linear-gradient(#111d2b,#0b121d);transform:perspective(400px) rotateX(3deg);transform-origin:bottom}
+.window{position:absolute;top:12%;left:12%;width:25%;height:39%;border:7px solid #263c55;background:linear-gradient(145deg,#0c1b2e,#203b58 55%,#101e30);box-shadow:0 0 35px #78b7ff20,inset 0 0 24px #6ca9ed20}.window:before{content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;background:#506982}.window:after{content:"";position:absolute;top:50%;left:0;right:0;height:3px;background:#506982}.moon{position:absolute;width:37px;height:37px;border-radius:50%;background:#c9dcf3;right:17%;top:16%;box-shadow:0 0 35px #b6d6ff8c}
+.shelf{position:absolute;right:13%;top:26%;width:26%;height:12px;background:#4a3e39;box-shadow:0 6px 0 #211e20}.book{position:absolute;bottom:12px;width:23px;height:42px;background:#73869b;left:18%;border-radius:2px 2px 0 0;box-shadow:27px 5px 0 #9a765d,52px 2px 0 #4e7186}.desk{position:absolute;left:31%;bottom:24%;width:38%;height:13px;background:#594a42;box-shadow:0 9px 0 #2c2b31}.desk:before,.desk:after{content:"";position:absolute;top:10px;width:9px;height:110px;background:#36343a}.desk:before{left:8%}.desk:after{right:8%}.lamp{position:absolute;left:48%;bottom:38%;width:45px;height:55px;border-bottom:4px solid #9c8769}.lamp:before{content:"";position:absolute;left:14px;top:0;width:30px;height:22px;background:#b8a078;clip-path:polygon(30% 0,100% 0,80% 100%,0 100%);filter:drop-shadow(0 0 12px #e6c88c)}
+.plant{position:absolute;right:14%;bottom:27%;width:52px;height:90px}.plant:before{content:"";position:absolute;bottom:0;left:4px;width:44px;height:35px;background:#916b55;clip-path:polygon(8% 0,92% 0,78% 100%,22% 100%)}.leaf{position:absolute;bottom:28px;left:23px;width:16px;height:46px;background:#547c70;border-radius:100% 0 100% 0;transform:rotate(-27deg);transform-origin:bottom}.leaf:after{content:"";position:absolute;width:14px;height:38px;background:#70937d;border-radius:100% 0 100% 0;transform:rotate(48deg);left:9px;top:8px}.rug{position:absolute;left:35%;bottom:3%;width:32%;height:15%;background:#263b52;border:1px solid #8299b322;transform:perspective(250px) rotateX(18deg);border-radius:50%}
+.hotspot{position:absolute;z-index:8;border:1px solid #a8d1ff88;background:#a8d1ff12;width:38px;height:38px;border-radius:50%;cursor:pointer;display:grid;place-items:center;color:#cde5ff;font-size:17px;box-shadow:0 0 22px #78baff35;animation:pulse 2.2s infinite;transition:transform .2s,background .2s}.hotspot:hover,.hotspot:focus-visible{transform:scale(1.18);background:#a8d1ff32;outline:2px solid #a8d1ff55}.hotspot.found{opacity:0;pointer-events:none;animation:none}#spot1{left:22%;top:34%}#spot2{left:51%;bottom:19%}#spot3{right:17%;bottom:30%}
+.door{position:absolute;right:4%;bottom:14%;width:11%;height:43%;min-width:65px;border:2px solid #42566f;background:linear-gradient(90deg,#17283c,#243951);border-radius:5px 5px 0 0;z-index:3;box-shadow:inset 0 0 24px #0008;cursor:not-allowed;transition:.4s}.door:before{content:"";position:absolute;inset:9px;border:1px solid #7d98b43b}.door:after{content:"";position:absolute;right:12px;top:52%;width:7px;height:7px;background:#8ca3bd;border-radius:50%}.door.unlocked{cursor:pointer;border-color:#b2d8ff;box-shadow:0 0 40px #78baff55,inset 0 0 25px #8dc5ff22;animation:doorGlow 1.8s infinite alternate}.door.open{transform:perspective(500px) rotateY(-62deg);transform-origin:left}
+@keyframes pulse{50%{box-shadow:0 0 34px #78baff8a;transform:scale(1.08)}}@keyframes doorGlow{to{box-shadow:0 0 55px #78baff88,inset 0 0 30px #8dc5ff44}}
+.hint{position:absolute;z-index:9;left:50%;bottom:15px;transform:translateX(-50%);font-size:11px;color:#b3c4d9;background:#09111dc9;border:1px solid #ffffff16;padding:8px 13px;border-radius:99px;white-space:nowrap;pointer-events:none}.panel{position:absolute;z-index:12;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,calc(100% - 34px));padding:24px;border:1px solid #9fcaff55;border-radius:15px;background:#0a111def;box-shadow:0 20px 70px #000b;text-align:center;display:none}.panel.show{display:block;animation:pop .25s ease-out}.panel h2{font-size:20px;font-weight:550;margin:0 0 9px}.panel p{font-size:13px;line-height:1.6;color:#a8b7ca;margin:0}.panel .close{margin-top:18px;border:1px solid #6d87a5;background:#17283d;color:#d9eaff;padding:8px 14px;border-radius:99px;cursor:pointer;font-size:12px}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-46%) scale(.96)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}.note{text-align:center;color:#64748a;font-size:11px;letter-spacing:.08em;padding:0 15px 24px}
+@media(max-width:600px){.stage{height:470px}.window{left:7%;width:31%}.desk{left:22%;width:48%}.door{right:3%;width:14%}.plant{right:9%}.hint{font-size:10px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style></head>
 <body>
-<main>
-<div class="mark">PX / 01</div>
-<div class="signal" aria-hidden="true"></div>
-<section id="scene" class="fade">
-<h1>Something is waiting.</h1>
-<p>It has been here longer than you think.</p>
-<button id="action" type="button">Take a look</button>
-<div id="reply" aria-live="polite"></div>
-</section>
-</main>
-<footer>NO MAP. NO INSTRUCTIONS.</footer>
+<header><div class="brand">PX <span style="color:#60738e">/</span> FIELD 01</div><div class="progress"><span id="count">0 / 3 FOUND</span><div class="dots"><i class="dot"></i><i class="dot"></i><i class="dot"></i></div></div><div class="status">SIGNAL: WEAK</div></header>
+<section class="intro"><div class="eyebrow">UNREGISTERED LOCATION</div><h1>Look around.</h1><p>Move your cursor. Something in here doesn't belong.</p></section>
+<main class="stage-wrap"><div class="stage" id="stage" aria-label="A dimly lit room with objects to investigate">
+<div class="ceiling"></div><div class="moon"></div><div class="window"></div><div class="shelf"><div class="book"></div></div><div class="floor"></div><div class="rug"></div><div class="desk"></div><div class="lamp"></div><div class="plant"><i class="leaf"></i></div>
+<button class="hotspot" id="spot1" aria-label="Inspect the window">✦</button><button class="hotspot" id="spot2" aria-label="Inspect beneath the desk">⌕</button><button class="hotspot" id="spot3" aria-label="Inspect the plant">✧</button>
+<div class="door" id="door" role="button" aria-label="Locked door" tabindex="0"></div><div class="hint" id="hint">Find the 3 things that are out of place</div>
+<div class="panel" id="panel" role="dialog" aria-live="polite"><h2 id="panelTitle"></h2><p id="panelText"></p><button class="close" id="closePanel">Back to exploring</button></div>
+</div></main><div class="note">TIP: THE ROOM RESPONDS TO YOUR PRESENCE</div>
 <script>
-(()=>{
- const action=document.getElementById("action");
- const scene=document.getElementById("scene");
- const reply=document.getElementById("reply");
- let opened=false;
- action.addEventListener("click",()=>{
-   if(!opened){
-     opened=true;
-     scene.classList.remove("fade");
-     void scene.offsetWidth;
-     scene.classList.add("fade");
-     scene.querySelector("h1").textContent="You were meant to notice.";
-     scene.querySelector("p").textContent="Most people leave before the quiet part.";
-     action.textContent="Stay a moment";
-     reply.textContent="";
-   }else{
-     scene.classList.remove("fade");
-     void scene.offsetWidth;
-     scene.classList.add("fade");
-     reply.textContent="Good. Now look a little closer.";
-     action.textContent="Again";
-     action.onclick=()=>{
-       reply.textContent="Some things only appear when you stop looking for them.";
-       action.disabled=true;
-       action.textContent="...";
-     };
-   }
- });
-})();
-</script>
-</body>
-</html>
+(()=>{const stage=document.getElementById("stage"),spots=[...document.querySelectorAll(".hotspot")],dots=[...document.querySelectorAll(".dot")],count=document.getElementById("count"),hint=document.getElementById("hint"),door=document.getElementById("door"),panel=document.getElementById("panel"),title=document.getElementById("panelTitle"),text=document.getElementById("panelText");let found=0,opened=false;
+const clues=[["A mark in the glass","The moon is on the wrong side of the window."],["Something underneath","Someone left a little symbol here. It looks freshly drawn."],["A strange little leaf","This plant has one leaf made of paper. It has your initials on it."]];
+stage.addEventListener("pointermove",e=>{const r=stage.getBoundingClientRect();stage.style.setProperty("--mx",(e.clientX-r.left)+"px");stage.style.setProperty("--my",(e.clientY-r.top)+"px")});
+function show(t,m){title.textContent=t;text.textContent=m;panel.classList.add("show")}function hide(){panel.classList.remove("show")}
+spots.forEach((spot,i)=>spot.addEventListener("click",()=>{if(spot.classList.contains("found"))return;spot.classList.add("found");found++;dots[i].classList.add("found");count.textContent=found+" / 3 FOUND";show(clues[i][0],clues[i][1]);if(found===3){hint.textContent="Something has changed. Check the door.";door.classList.add("unlocked");door.setAttribute("aria-label","Open the unlocked door")}}));
+document.getElementById("closePanel").addEventListener("click",hide);door.addEventListener("click",()=>{if(found<3){show("Still locked","There are three unusual things in this room. Find them first.");return}if(opened)return;opened=true;door.classList.add("open");hint.textContent="";show("You found the way through.","The room was never empty. It was waiting for someone to look closely. Field 01 complete.")});door.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();door.click()}});document.addEventListener("keydown",e=>{if(e.key==="Escape")hide()})})();
+</script></body></html>
