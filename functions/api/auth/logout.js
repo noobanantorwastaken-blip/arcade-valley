@@ -1,0 +1,2 @@
+import{json,securePost,getCookie,sha256,clearSessionCookie}from"../../_shared/auth.js";
+export async function onRequest({request,env}){const bad=securePost(request);if(bad)return bad;if(env.DB){const token=getCookie(request,"__Host-orbyte_session");if(token&&/^[a-f0-9]{64}$/.test(token)){try{await env.DB.prepare("DELETE FROM portal_sessions WHERE token_hash=?").bind(await sha256(token)).run()}catch{}}}return json({message:"Signed out."},200,{"Set-Cookie":clearSessionCookie()})}
