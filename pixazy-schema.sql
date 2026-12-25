@@ -180,3 +180,29 @@ with check (exists (
 
 -- A profile username must be unique regardless of letter casing.
 create unique index if not exists profiles_username_lower_unique on public.profiles (lower(username));
+
+ 
+-- Join a public community through a trusted database function.
+create or replace function public.join_pixazy_server(p_server_id uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid := auth.uid();
+begin
+  if v_user is null then
+    raise exception 'You must be signed in to join a server' using errcode = '28000';
+  end if;
+  if not exists(select 1 from public.servers s where s.id=p_server_id and s.is_public=true) then
+    raise exception 'This server is not available to join' using errcode = '42501';
+  end if;
+  insert into public.server_members(server_id,user_id,role)
+  values(p_server_id,v_user,'member')
+  on conflict(server_id,user_id) do nothing;
+  return p_server_id;
+end;
+$$;
+revoke all on function public.join_pixazy_server(uuid) from public;
+grant execute on function public.join_pixazy_server(uuid) to authenticated;
