@@ -20,3 +20,7 @@
 body.authenticated #account{display:none}
 body:not(.authenticated){overflow:hidden}
 @media(max-width:600px){#account{padding:22px 15px}#account>.section-head{margin-bottom:16px}}
+
+/* Reopen the account panel from the top navigation after signing in */
+body.authenticated.account-open #account{display:flex}
+body.authenticated.account-open{overflow:hidden}
