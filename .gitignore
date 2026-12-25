@@ -1,0 +1,9 @@
+server/.env
+server/server.jar
+server/data/
+server/world/
+server/logs/
+server/crash-reports/
+server/usercache.json
+server/ops.json
+server/whitelist.json
