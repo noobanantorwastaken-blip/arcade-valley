@@ -1,120 +1,26 @@
 "use strict";
-(() => {
-  const $ = (s, r=document) => r.querySelector(s), $$ = (s, r=document) => [...r.querySelectorAll(s)];
-  const feed=$("#chatFeed"), input=$("#messageInput"), toast=$("#toast");
-  if(!feed||!input||!toast) return;
-  const store={
-    get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},
-    set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{notify("Your browser could not save this change.");return false}}
-  };
-  const themes={violet:["Violet","","linear-gradient(90deg,#171820,#7c5ce7)"],ice:["Cool blue","theme-ice","linear-gradient(90deg,#172532,#2583b9)"],forest:["Forest","theme-forest","linear-gradient(90deg,#17251e,#328357)"],rose:["Rose","theme-rose","linear-gradient(90deg,#2b1b29,#a34c83)"]};
-  const starter={
-    general:[["Nova","N","Welcome to PIXAZY! This is the start of something big ✨","Today at 10:42"],["PixelPilot","P","The new community space is looking clean. What should we build first?","Today at 10:44"],["Nova","N","Channels, profiles, server discovery and proper live chat. One piece at a time.","Today at 10:46"]],
-    announcements:[["Nova","N","Welcome to the announcements channel. Important updates will appear here.","Today at 10:42"]],
-    showcase:[["PixelPilot","P","Share your creations and projects here.","Today at 10:44"]],
-    hangout:[["Nova","N","The hangout room is ready for your community.","Today at 10:46"]]
-  };
-  let active="general", activeServer="home";
-  let theme=store.get("pixazy-theme","violet"); if(!themes[theme])theme="violet";
-  let servers=store.get("pixazy-servers",[]), botIds=store.get("pixazy-bots",[]), saved=store.get("pixazy-messages",{});
-  if(!Array.isArray(servers))servers=[]; if(!Array.isArray(botIds))botIds=[];
-  if(!saved||typeof saved!=="object"||Array.isArray(saved))saved={};
-  function notify(t){toast.textContent=String(t);toast.classList.add("show");clearTimeout(notify.timer);notify.timer=setTimeout(()=>toast.classList.remove("show"),2600)}
-  function modal(title,sub,html){
-    const root=$("#modalContent");root.replaceChildren();
-    const h=document.createElement("h2");h.textContent=title;
-    const p=document.createElement("p");p.className="sub";p.textContent=sub;
-    const content=document.createElement("div");content.innerHTML=html;
-    root.append(h,p,content);$("#modalBackdrop").hidden=false;
-    const first=$("input,button",content);if(first)first.focus();
-  }
-  function close(){ $("#modalBackdrop").hidden=true }
-  function addMessage(user,initial,text,time){
-    const a=document.createElement("article");a.className="message";
-    const av=document.createElement("div");av.className="avatar";av.textContent=initial;
-    const body=document.createElement("div");body.className="message-body";
-    const meta=document.createElement("div");meta.className="message-meta";
-    const n=document.createElement("strong");n.textContent=user;
-    const tm=document.createElement("time");tm.textContent=time||"Just now";
-    const p=document.createElement("p");p.textContent=text;
-    meta.append(n,tm);body.append(meta,p);a.append(av,body);feed.append(a);
-  }
-  function key(){return activeServer+":"+active}
-  function renderMessages(){
-    $$(".message",feed).forEach(n=>n.remove());
-    const welcome=$(".welcome",feed);
-    const base=activeServer==="home"?(starter[active]||[]):[];
-    const mine=Array.isArray(saved[key()])?saved[key()]:[];
-    [...base,...mine].forEach(row=>{if(Array.isArray(row)&&row.length>=3)addMessage(String(row[0]),String(row[1]),String(row[2]),String(row[3]||"Just now"))});
-    if(welcome)welcome.hidden=base.length+mine.length>0;
-    feed.scrollTop=feed.scrollHeight;
-  }
-  function renderChannels(){
-    const area=$(".channel-scroll");
-    if(activeServer==="home"){
-      area.innerHTML="<div class='channel-label'>TEXT CHANNELS</div><button class='channel' data-channel='general'># general</button><button class='channel' data-channel='announcements'>✦ announcements</button><button class='channel' data-channel='showcase'>▧ showcase</button><div class='channel-label'>VOICE CHANNELS</div><button class='channel' data-channel='hangout'>◖ Hangout room</button><div class='channel-label'>DIRECT MESSAGES</div><div class='empty-note'>Your private conversations will appear here.</div>";
-    }else{
-      area.innerHTML="<div class='channel-label'>TEXT CHANNELS</div><button class='channel' data-channel='general'># general</button><button class='channel' data-channel='announcements'>✦ announcements</button><div class='empty-note'>This server is saved on this device only.</div>";
-    }
-    $$(".channel",area).forEach(b=>{b.classList.toggle("active",b.dataset.channel===active);b.addEventListener("click",()=>selectChannel(b.dataset.channel))});
-  }
-  function selectChannel(n){active=n;$("#channelTitle").textContent=n;$("#channelHash").textContent=n==="announcements"?"✦":"#";input.placeholder="Message #"+n;renderChannels();renderMessages()}
-  function renderServers(){
-    const holder=$("#serverIcons");holder.replaceChildren();
-    servers.forEach(s=>{
-      const b=document.createElement("button");b.className="server-icon"+(activeServer===s.id?" active":"");b.textContent=s.name.slice(0,1).toUpperCase();b.title=s.name;b.setAttribute("aria-label",s.name);
-      b.addEventListener("click",()=>{activeServer=s.id;$("#workspaceName").textContent=s.name;selectChannel("general");renderServers()});holder.append(b);
-    });
-    $(".server-icon.home").classList.toggle("active",activeServer==="home");
-  }
-  function send(){
-    const v=input.value.trim();if(!v)return;if(v.length>2000){notify("Messages can be up to 2,000 characters.");return}
-    if(!Array.isArray(saved[key()]))saved[key()]=[];
-    saved[key()].push(["Guest","G",v,"Just now"]);if(!store.set("pixazy-messages",saved))return;
-    input.value="";input.style.height="auto";renderMessages();notify("Saved on this device only — not shared yet.");
-  }
-  function applyTheme(k){
-    if(!themes[k])return;Object.values(themes).forEach(t=>{if(t[1])document.body.classList.remove(t[1])});
-    theme=k;if(themes[k][1])document.body.classList.add(themes[k][1]);store.set("pixazy-theme",k);
-    $$(".theme-choice").forEach(b=>b.classList.toggle("active",b.dataset.theme===k));
-  }
-  function auth(signup){
-    modal(signup?"Create your PIXAZY account":"Welcome back","Username + password. PIXAZY is designed without an email field.",
-      (signup?"<label for='uname'>Username</label><input id='uname' minlength='3' maxlength='24' autocomplete='username' placeholder='Choose a username'>":"<label for='uname'>Username</label><input id='uname' autocomplete='username' placeholder='Your username'>")+
-      "<label for='pass'>Password</label><input id='pass' type='password' minlength='8' autocomplete='"+(signup?"new-password":"current-password")+"' placeholder='At least 8 characters'>"+
-      "<div class='notice'>Accounts are not connected yet. This form does not transmit or save your password. The secure authentication service must be deployed first.</div><button class='primary' id='authGo' type='button'>"+(signup?"Create account":"Log in")+"</button><div class='switchline'>"+(signup?"Already registered? <button id='switchAuth' type='button'>Log in</button>":"New here? <button id='switchAuth' type='button'>Create account</button>")+"</div>");
-    $("#switchAuth").onclick=()=>auth(!signup);$("#authGo").onclick=()=>notify("Authentication is not deployed. Your password was not sent.");
-  }
-  function settings(){
-    const choices=Object.entries(themes).map(([k,t])=>"<button class='theme-choice "+(k===theme?"active":"")+"' data-theme='"+k+"' type='button'><div class='theme-swatch' style='background:"+t[2]+"'></div>"+t[0]+"</button>").join("");
-    modal("Settings","Personalise PIXAZY on this device.","<div class='feature-row'><strong>Appearance</strong></div><div class='theme-grid'>"+choices+"</div><div class='feature-row'><div><strong>Account</strong><small>Sign in to sync your profile when accounts are ready.</small></div><button class='secondary' id='settingsLogin' type='button'>Log in</button></div><div class='feature-row'><div><strong>Local data</strong><small>Clear preview servers, messages and bot selections.</small></div><button class='secondary' id='clearPreview' type='button'>Clear preview</button></div>");
-    $$("[data-theme]").forEach(b=>b.onclick=()=>applyTheme(b.dataset.theme));$("#settingsLogin").onclick=()=>auth(false);
-    $("#clearPreview").onclick=()=>{if(!confirm("Clear local preview servers, messages and bot selections from this browser?"))return;servers=[];saved={};botIds=[];store.set("pixazy-servers",servers);store.set("pixazy-messages",saved);store.set("pixazy-bots",botIds);activeServer="home";$("#workspaceName").textContent="PIXAZY";renderServers();selectChannel("general");close();notify("Local preview data cleared.")};
-  }
-  function createServer(){
-    modal("Create a server","Start a space for your friends, team or community.","<label for='serverName'>Server name</label><input id='serverName' maxlength='40' placeholder='The Pixel Club'><label for='serverDesc'>Description</label><input id='serverDesc' maxlength='160' placeholder='What is this server about?'><button class='primary' id='makeServer' type='button'>Create server</button><div class='notice'>Preview mode: saved only in this browser. It is not online or shared.</div>");
-    $("#makeServer").onclick=()=>{
-      const name=$("#serverName").value.trim();if(name.length<2){notify("Server names need at least 2 characters.");return}if(servers.length>=30){notify("This preview supports up to 30 local servers.");return}
-      const id="local-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);servers.push({id,name,description:$("#serverDesc").value.trim().slice(0,160)});
-      if(!store.set("pixazy-servers",servers))return;activeServer=id;$("#workspaceName").textContent=name;renderServers();selectChannel("general");close();notify("Created "+name+" on this device.");
-    };
-  }
-  function plus(){modal("PIXAZY Plus","A future optional upgrade for extra customisation.","<div class='orb-number'>✦ PLUS</div><div class='feature-row'><div><strong>Profile themes</strong><small>More profile and banner options.</small></div></div><div class='feature-row'><div><strong>Server customisation</strong><small>More visual choices for your spaces.</small></div></div><div class='feature-row'><div><strong>Extra upload and emoji perks</strong><small>Planned features; limits are not final.</small></div></div><div class='notice'>Plus is not for sale yet. No payment or subscription is active.</div><button class='primary' id='plusOk' type='button'>Got it</button>");$("#plusOk").onclick=close}
-  function orbs(){modal("Your Orbs","PIXAZY's planned virtual points. Not cash and not redeemable.","<div class='orb-number'>◈ 1,200</div><div class='feature-row'><div><strong>Earn Orbs</strong><small>Future community participation rewards.</small></div></div><div class='feature-row'><div><strong>Spend Orbs</strong><small>Planned cosmetics and server decorations.</small></div></div><div class='notice'>Sample balance only. No real wallet or transactions are active.</div><button class='primary' id='orbOk' type='button'>Cool</button>");$("#orbOk").onclick=close}
-  function bots(){
-    const list=[["welcome","Welcome Bot","Greets new members and shares server rules."],["poll","Poll Bot","Creates quick community polls."],["helper","Helper Bot","Answers simple FAQs."]];
-    const cards=list.map(b=>"<div class='bot-card'><strong>🤖 "+b[1]+"</strong><p>"+b[2]+"</p><button type='button' data-bot='"+b[0]+"'>"+(botIds.includes(b[0])?"Added to preview":"Add to preview")+"</button></div>").join("");
-    modal("PIXAZY Bots","Automated helpers for your communities.",cards+"<div class='notice'>Catalogue preview only. No bot is installed, running or reading messages.</div>");
-    $$("[data-bot]").forEach(b=>b.onclick=()=>{if(!botIds.includes(b.dataset.bot))botIds.push(b.dataset.bot);if(store.set("pixazy-bots",botIds)){b.textContent="Added to preview";notify("Saved bot selection on this device.")}});
-  }
-  $("#sendButton").addEventListener("click",send);
-  input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
-  input.addEventListener("input",()=>{input.style.height="auto";input.style.height=Math.min(input.scrollHeight,120)+"px"});
-  $("#newServer").addEventListener("click",createServer);$("#profileButton").addEventListener("click",settings);
-  $("#accountButton").addEventListener("click",()=>auth(false));$("#plusButton").addEventListener("click",plus);
-  $("#orbsButton").addEventListener("click",orbs);$("#botsButton").addEventListener("click",bots);
-  $(".server-icon.home").addEventListener("click",()=>{activeServer="home";$("#workspaceName").textContent="PIXAZY";renderServers();selectChannel("general")});
-  $("#modalClose").addEventListener("click",close);$("#modalBackdrop").addEventListener("click",e=>{if(e.target.id==="modalBackdrop")close()});
-  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#modalBackdrop").hidden)close()});
-  applyTheme(theme);renderServers();renderChannels();renderMessages();
-})();
+(()=>{const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],cfg=window.PIXAZY_CONFIG||{},ready=!!(window.supabase&&cfg.supabaseUrl&&cfg.supabaseAnonKey&&!cfg.supabaseAnonKey.includes("PASTE_")),db=ready?window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey):null;
+const gate=$("#authGate"),app=$("#pixazyApp"),form=$("#authForm"),err=$("#authError"),toast=$("#toast");let signup=true,user=null,servers=[],server=null,channel=null,live=null;
+function note(t){toast.textContent=t;toast.classList.add("show");clearTimeout(note.timer);note.timer=setTimeout(()=>toast.classList.remove("show"),2800)}
+function authMode(v){signup=v;$("#authTitle").textContent=v?"Create your account":"Welcome back";$("#authSubtitle").textContent=v?"Sign up to enter PIXAZY. You need an account before using the app.":"Log in to continue to your PIXAZY communities.";$("#authPassword").autocomplete=v?"new-password":"current-password";$("#authPassword").value="";$("#authUsername").value="";err.hidden=true;$("#authSubmit").textContent=v?"Create account":"Log in";$("#authSwitchText").textContent=v?"Already have an account?":"New to PIXAZY?";$("#authSwitch").textContent=v?"Log in":"Create account"}
+function lock(){app.hidden=true;gate.hidden=false;authMode(true)}
+async function auth(e){e.preventDefault();err.hidden=true;const username=$("#authUsername").value.trim(),password=$("#authPassword").value;if(!/^[a-zA-Z0-9_]{3,24}$/.test(username)){err.textContent="Use 3–24 letters, numbers or underscores for your username.";err.hidden=false;return}if(password.length<8||password.length>128){err.textContent="Password must be between 8 and 128 characters.";err.hidden=false;return}if(!ready){err.textContent="Account service setup is incomplete. Add the Supabase public key to pixazy-config.js and deploy the username-auth Edge Function. PIXAZY remains locked until accounts work.";err.hidden=false;return}
+const b=$("#authSubmit");b.disabled=true;b.textContent="Please wait…";try{const r=await fetch(cfg.authFunctionUrl,{method:"POST",headers:{"Content-Type":"application/json","apikey":cfg.supabaseAnonKey},body:JSON.stringify({action:signup?"signup":"login",username,password})}),out=await r.json();if(!r.ok)throw Error(out.error||"Authentication failed.");const {data,error}=await db.auth.setSession({access_token:out.access_token,refresh_token:out.refresh_token});if(error)throw error;user=data.user;gate.hidden=true;app.hidden=false;await boot()}catch(x){err.textContent=x.message||"Could not connect to PIXAZY.";err.hidden=false}finally{b.disabled=false;b.textContent=signup?"Create account":"Log in"}}
+function showModal(title,sub,body){const root=$("#modalContent");root.replaceChildren();const h=document.createElement("h2");h.id="modalTitle";h.textContent=title;const p=document.createElement("p");p.className="sub";p.textContent=sub;const c=document.createElement("div");c.innerHTML=body;root.append(h,p,c);$("#modalBackdrop").hidden=false}
+function closeModal(){$("#modalBackdrop").hidden=true}
+function clearLive(){if(live){db.removeChannel(live);live=null}}
+function clearMessages(){$$(".message",$("#chatFeed")).forEach(n=>n.remove());$("#composerWrap").hidden=true}
+function empty(title,desc,create=true){clearMessages();$("#emptyWelcome").hidden=false;$("#emptyWelcome.querySelector");$("#emptyWelcome h2").textContent=title;$("#emptyWelcome p").textContent=desc;$("#emptyCreateServer").hidden=!create;$("#channelTitle").textContent="No channel selected";$("#channelHash").textContent="#";$("#channelTopic").textContent="";$("#membersPanel").innerHTML="<h3>SERVER MEMBERS</h3><div class='empty-note'>Select a server to view its members.</div>"}
+async function boot(){const {data:{user:u}}=await db.auth.getUser();user=u;const {data:p}=await db.from("profiles").select("username,display_name").eq("id",u.id).maybeSingle();const n=p?.display_name||p?.username||"Member";$("#profileName").textContent=n;$("#profileAvatar").textContent=n[0].toUpperCase();await loadServers()}
+async function loadServers(){const {data,error}=await db.from("server_members").select("server_id,role,servers(id,name,description)").eq("user_id",user.id);if(error){empty("Servers unavailable",error.message,false);return}servers=(data||[]).map(x=>x.servers).filter(Boolean);renderServers();if(!servers.length){server=null;empty("Your PIXAZY starts here.","You don't belong to any servers yet. Create your first server to get started.");return}await selectServer(servers[0].id)}
+function renderServers(){const host=$("#serverIcons");host.replaceChildren();servers.forEach(s=>{const b=document.createElement("button");b.type="button";b.className="server-icon"+(server===s.id?" active":"");b.textContent=s.name[0].toUpperCase();b.title=s.name;b.onclick=()=>selectServer(s.id);host.append(b)})}
+async function selectServer(id){server=id;const s=servers.find(x=>x.id===id);if(!s)return;$("#workspaceName").replaceChildren(document.createTextNode(s.name));const small=document.createElement("small");small.textContent="SERVER";$("#workspaceName").append(small);renderServers();clearMessages();const {data:chs,error}=await db.from("channels").select("id,name,topic,channel_type,position").eq("server_id",id).order("position");if(error){empty("Channels unavailable",error.message,false);return}const list=$("#channelList");list.replaceChildren();if(!chs?.length){empty("No channels yet","This server does not have any channels.",false);await members(id);return}const label=document.createElement("div");label.className="channel-label";label.textContent="TEXT CHANNELS";list.append(label);chs.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="channel";b.textContent=(c.channel_type==="announcement"?"✦ ":"# ")+c.name;b.onclick=()=>selectChannel(c);list.append(b)});await members(id);await selectChannel(chs[0])}
+async function members(id){const panel=$("#membersPanel");panel.innerHTML="<h3>SERVER MEMBERS</h3>";const {data,error}=await db.from("server_members").select("user_id,profiles(username,display_name)").eq("server_id",id);if(error||!data?.length){const d=document.createElement("div");d.className="empty-note";d.textContent="No member details available.";panel.append(d);return}data.forEach(row=>{const n=row.profiles?.display_name||row.profiles?.username||"Member",item=document.createElement("div"),av=document.createElement("div"),info=document.createElement("div"),strong=document.createElement("strong");item.className="member";av.className="avatar";av.textContent=n[0].toUpperCase();strong.textContent=n;info.append(strong);item.append(av,info);panel.append(item)})}
+async function selectChannel(c){channel=c;$("#channelTitle").textContent=c.name;$("#channelHash").textContent=c.channel_type==="announcement"?"✦":"#";$("#channelTopic").textContent=c.topic||"";$("#emptyWelcome").hidden=true;$("#composerWrap").hidden=false;$$(".channel",$("#channelList")).forEach(b=>b.classList.toggle("active",b.textContent.replace(/^[#✦]\s*/,"")===c.name));clearLive();const {data,error}=await db.from("messages").select("id,content,created_at,author_id,profiles(username,display_name)").eq("channel_id",c.id).order("created_at",{ascending:true}).limit(100);if(error){note("Could not load messages: "+error.message);return}$$(".message",$("#chatFeed")).forEach(x=>x.remove());(data||[]).forEach(drawMessage);$("#chatFeed").scrollTop=$("#chatFeed").scrollHeight;live=db.channel("chat-"+c.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"channel_id=eq."+c.id},async payload=>{if(payload.new.author_id===user.id)return;const {data:p}=await db.from("profiles").select("username,display_name").eq("id",payload.new.author_id).maybeSingle();drawMessage({...payload.new,profiles:p});$("#chatFeed").scrollTop=$("#chatFeed").scrollHeight}).subscribe()}
+function drawMessage(row){const n=row.profiles?.display_name||row.profiles?.username||"Member",a=document.createElement("article"),av=document.createElement("div"),body=document.createElement("div"),meta=document.createElement("div"),name=document.createElement("strong"),time=document.createElement("time"),p=document.createElement("p");a.className="message";av.className="avatar";av.textContent=n[0].toUpperCase();body.className="message-body";meta.className="message-meta";name.textContent=n;time.textContent=new Date(row.created_at).toLocaleString();p.textContent=row.content;meta.append(name,time);body.append(meta,p);a.append(av,body);$("#chatFeed").append(a)}
+async function send(){const content=$("#messageInput").value.trim();if(!content||!channel)return;const b=$("#sendButton");b.disabled=true;const {data,error}=await db.from("messages").insert({channel_id:channel.id,author_id:user.id,content}).select("id,content,created_at,author_id,profiles(username,display_name)").single();b.disabled=false;if(error){note("Message not sent: "+error.message);return}$("#messageInput").value="";$("#messageInput").style.height="auto";if(!$$(".message",$("#chatFeed")).some(x=>x.dataset?.id===data.id))drawMessage(data);$("#chatFeed").scrollTop=$("#chatFeed").scrollHeight}
+function createServer(){showModal("Create a server","This creates a real server in your PIXAZY account.","<label for='serverName'>Server name</label><input id='serverName' maxlength='64' placeholder='Your server name'><label for='serverDesc'>Description (optional)</label><input id='serverDesc' maxlength='160' placeholder='What is this server about?'><p id='serverError' class='auth-error' hidden></p><button class='primary' id='makeServer' type='button'>Create server</button>");$("#makeServer").onclick=async()=>{const name=$("#serverName").value.trim(),description=$("#serverDesc").value.trim(),e=$("#serverError");if(name.length<2||name.length>64){e.textContent="Server name must be 2–64 characters.";e.hidden=false;return}const b=$("#makeServer");b.disabled=true;b.textContent="Creating…";const {data,error}=await db.rpc("create_pixazy_server",{p_name:name,p_description:description});if(error){e.textContent="Server creation failed: "+error.message;e.hidden=false;b.disabled=false;b.textContent="Create server";return}closeModal();note("Your server was created.");await loadServers();await selectServer(data)}}
+async function logout(){clearLive();await db.auth.signOut();user=null;servers=[];server=null;lock()}
+function settings(){const themes={violet:["Violet",""],ice:["Cool blue","theme-ice"],forest:["Forest","theme-forest"],rose:["Rose","theme-rose"]},active=localStorage.getItem("pixazy-theme")||"violet";showModal("Settings","Appearance preferences for this browser.", "<div class='theme-grid'>"+Object.entries(themes).map(([k,v])=>"<button class='theme-choice "+(k===active?"active":"")+"' data-theme='"+k+"' type='button'>"+v[0]+"</button>").join("")+"</div><button class='secondary' id='logoutSettings' type='button'>Log out</button>");$$("[data-theme]").forEach(b=>b.onclick=()=>{Object.values(themes).forEach(v=>{if(v[1])document.body.classList.remove(v[1])});if(themes[b.dataset.theme][1])document.body.classList.add(themes[b.dataset.theme][1]);localStorage.setItem("pixazy-theme",b.dataset.theme);$$("[data-theme]").forEach(x=>x.classList.toggle("active",x===b))});$("#logoutSettings").onclick=logout}
+function start(){$("#authSwitch").onclick=()=>authMode(!signup);form.addEventListener("submit",auth);$("#newServer").onclick=createServer;$("#emptyCreateServer").onclick=createServer;$("#sendButton").onclick=send;$("#messageInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});$("#messageInput").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,120)+"px"});$("#accountButton").onclick=logout;$("#profileButton").onclick=settings;$("#modalClose").onclick=closeModal;$("#modalBackdrop").onclick=e=>{if(e.target.id==="modalBackdrop")closeModal()};const t=localStorage.getItem("pixazy-theme")||"violet",classes={ice:"theme-ice",forest:"theme-forest",rose:"theme-rose"};if(classes[t])document.body.classList.add(classes[t]);if(!ready){lock();return}db.auth.getSession().then(async({data})=>{if(data.session){user=data.session.user;gate.hidden=true;app.hidden=false;await boot()}else lock()});db.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT")lock()})}
+start()})();
