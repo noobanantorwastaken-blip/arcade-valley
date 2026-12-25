@@ -106,3 +106,77 @@ drop policy if exists "Server members can view installed bots" on public.server_
 drop policy if exists "Users can view own entitlements" on public.user_entitlements;create policy "Users can view own entitlements" on public.user_entitlements for select to authenticated using(user_id=auth.uid());
 -- Deliberately no client writes for wallets, transactions or Plus entitlements. Use trusted Edge Functions.
 insert into public.bot_catalog(slug,name,description) values('welcome','Welcome Bot','Greets new members and shares server rules.'),('poll','Poll Bot','Creates quick community polls.'),('helper','Helper Bot','Answers simple FAQs and help commands.') on conflict(slug) do nothing;
+
+
+-- Atomic server creation: the caller becomes owner and starter channels are created.
+create or replace function public.create_pixazy_server(p_name text, p_description text default '')
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_server uuid;
+  v_slug text;
+begin
+  if v_user is null then
+    raise exception 'You must be signed in to create a server' using errcode = '28000';
+  end if;
+  if p_name is null or char_length(trim(p_name)) < 2 or char_length(trim(p_name)) > 64 then
+    raise exception 'Server name must be between 2 and 64 characters' using errcode = '22023';
+  end if;
+  if char_length(coalesce(p_description, '')) > 160 then
+    raise exception 'Description must be 160 characters or fewer' using errcode = '22023';
+  end if;
+
+  v_slug := coalesce(nullif(trim(both '-' from regexp_replace(lower(trim(p_name)), '[^a-z0-9]+', '-', 'g')), ''), 'community')
+            || '-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 8);
+
+  insert into public.servers(name, slug, description, owner_id)
+  values (trim(p_name), v_slug, coalesce(trim(p_description), ''), v_user)
+  returning id into v_server;
+
+  insert into public.server_members(server_id, user_id, role)
+  values (v_server, v_user, 'owner');
+
+  insert into public.channels(server_id, name, topic, channel_type, position)
+  values
+    (v_server, 'general', 'A place to start chatting.', 'text', 0),
+    (v_server, 'announcements', 'Important server updates.', 'announcement', 1);
+
+  return v_server;
+end;
+$$;
+
+revoke all on function public.create_pixazy_server(text, text) from public;
+grant execute on function public.create_pixazy_server(text, text) to authenticated;
+
+-- Members can see their server channels; only staff can manage channel rows.
+drop policy if exists "Staff can create channels" on public.channels;
+create policy "Staff can create channels" on public.channels
+for insert to authenticated
+with check (exists (
+  select 1 from public.server_members sm
+  where sm.server_id = channels.server_id
+    and sm.user_id = auth.uid()
+    and sm.role in ('owner', 'admin', 'moderator')
+));
+drop policy if exists "Staff can update channels" on public.channels;
+create policy "Staff can update channels" on public.channels
+for update to authenticated
+using (exists (
+  select 1 from public.server_members sm
+  where sm.server_id = channels.server_id
+    and sm.user_id = auth.uid()
+    and sm.role in ('owner', 'admin', 'moderator')
+))
+with check (exists (
+  select 1 from public.server_members sm
+  where sm.server_id = channels.server_id
+    and sm.user_id = auth.uid()
+    and sm.role in ('owner', 'admin', 'moderator')
+));
+
+-- A profile username must be unique regardless of letter casing.
+create unique index if not exists profiles_username_lower_unique on public.profiles (lower(username));
