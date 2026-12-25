@@ -7,3 +7,16 @@
 /* Username + password account area */
 .account-layout{display:grid;grid-template-columns:1.05fr .95fr;gap:14px;align-items:stretch}.account-card,.account-note{border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:24px}.account-tabs{display:flex;gap:8px;padding:5px;background:#07140f;border-radius:12px;margin-bottom:22px}.account-tab{flex:1;border:0;border-radius:9px;background:transparent;color:var(--muted);padding:11px;font:10px 'DM Mono';letter-spacing:.12em}.account-tab.active{background:#1b3b2c;color:var(--mint)}.account-form{display:grid;gap:9px}.account-form[hidden],.signed-in[hidden],#signupForm[hidden]{display:none}.account-form label,.signed-in small{font:9px 'DM Mono';letter-spacing:.13em;color:var(--muted);margin-top:8px}.account-form input{width:100%;padding:14px 13px;border-radius:10px;border:1px solid var(--line);background:#07140f;color:var(--ink);font:13px Manrope;outline:none}.account-form input:focus{border-color:var(--mint);box-shadow:0 0 0 3px #a9e4c018}.account-submit{width:100%;margin-top:13px}.account-message{min-height:18px;font-size:10px;line-height:1.6;color:var(--muted);margin:15px 0 0}.account-message.error{color:#f49b94}.account-message.success{color:var(--mint)}.account-note{background:radial-gradient(ellipse at 100% 0%,#3d755433,transparent 55%),var(--panel)}.account-note h3{font-size:24px;letter-spacing:-.06em;margin:18px 0 8px}.account-note p,.account-note li{font-size:11px;line-height:1.8;color:var(--muted)}.account-note ul{padding-left:18px}.signed-in{display:flex;align-items:center;gap:13px;padding:14px;background:#07140f;border:1px solid var(--line);border-radius:12px}.signed-avatar{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#1b3b2c;font-size:19px}.signed-in div{display:grid;gap:4px;flex:1}.signed-in strong{font-size:13px}.signed-in .btn{padding:10px 12px;font-size:10px}
 @media(max-width:700px){.account-layout{grid-template-columns:1fr}.account-card,.account-note{padding:19px}.signed-in{flex-wrap:wrap}}
+
+
+/* First-visit authentication gate */
+#account{position:fixed;inset:0;z-index:1000;width:100%;height:100dvh;max-width:none;margin:0;padding:28px 22px;display:flex;flex-direction:column;justify-content:center;overflow-y:auto;background:radial-gradient(ellipse at 50% 0%,#1d4633 0,transparent 55%),rgba(4,13,10,.98);backdrop-filter:blur(18px)}
+#account>.section-head,#account>.account-layout{width:min(900px,100%);margin-left:auto;margin-right:auto}
+#account>.section-head{margin-bottom:20px}
+#account .account-note{display:none}
+#account .account-layout{grid-template-columns:minmax(0,560px);justify-content:center}
+#account .account-card{box-shadow:0 28px 100px #0008;border-color:#426b54;background:linear-gradient(145deg,#122a20,#0a1913)}
+#account .section-head h2{font-size:clamp(32px,5vw,52px)}
+body.authenticated #account{display:none}
+body:not(.authenticated){overflow:hidden}
+@media(max-width:600px){#account{padding:22px 15px}#account>.section-head{margin-bottom:16px}}
