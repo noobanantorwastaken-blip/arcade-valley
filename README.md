@@ -28,6 +28,23 @@ Cloudflare Pages can continue using the repository's root directory with no buil
 
 The product goal is username + password with no email shown or requested from users. Supabase Auth's standard password sign-in is email/phone based, so PIXAZY must implement username mapping in a trusted server-side Edge Function. That function will use a private server-side secret and return a normal user session. Do not put the Supabase service-role key in HTML or JavaScript, and do not store plaintext passwords in a custom table.
 
+## Current implementation status (honest checklist)
+
+- [x] Frontend startup crash fixed; no missing invite-button handler.
+- [x] Local preview messages persist per channel and server in this browser.
+- [x] Local preview servers can be selected and revisited.
+- [x] Theme preferences and preview selections are saved safely with invalid-storage recovery.
+- [x] Atomic Supabase server-creation RPC added; it creates the owner membership and starter channels together.
+- [ ] Real username/password accounts are not connected to the browser yet.
+- [ ] Shared server lists, persistent messages and realtime chat are not connected to the browser yet.
+- [ ] Orbs, Plus purchases and bot execution remain intentionally disabled previews.
+
+The frontend must not claim that a local preview is a live/shared feature. The public Supabase key is still needed for browser integration, and private service-role credentials must stay server-side.
+
+## Database server creation
+
+The latest SQL adds `public.create_pixazy_server(p_name, p_description)`. Once the schema is run, an authenticated client can call this RPC to create a server, its owner membership and starter channels in one database transaction. Channel creation/update is restricted to server staff.
+
 ## Planned milestones
 
 1. Replace the legacy portal with PIXAZY branding and community layout.
