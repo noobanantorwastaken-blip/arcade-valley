@@ -24,3 +24,26 @@ body:not(.authenticated){overflow:hidden}
 /* Reopen the account panel from the top navigation after signing in */
 body.authenticated.account-open #account{display:flex}
 body.authenticated.account-open{overflow:hidden}
+
+/* Full community portal polish */
+.stat-meta{display:block;color:var(--muted);font:9px 'DM Mono';margin-top:6px;letter-spacing:.02em}
+.status-refresh{margin-top:9px;border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:#10271c;color:var(--mint);font:9px 'DM Mono';letter-spacing:.08em}
+.status-refresh:disabled{opacity:.55;cursor:wait}
+.live-note{display:flex;align-items:center;gap:9px;padding:12px 15px;margin-top:12px;border:1px solid #ffffff12;border-radius:12px;background:#0b1c15;color:var(--muted);font-size:10px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 12px #a9e4c0;flex:none}
+.live-note-right{margin-left:auto;font:9px 'DM Mono';letter-spacing:.08em;color:#769384}
+.mobile-menu-toggle{display:none;border:1px solid var(--line);background:#10271c;color:var(--mint);border-radius:10px;width:40px;height:40px;font-size:18px}
+.snowball{grid-template-columns:.9fr 1.1fr;align-items:stretch}
+.snowball-copy{display:flex;flex-direction:column;align-items:flex-start}
+.game-stats{display:flex;gap:12px;margin:17px 0}
+.game-stats>div{min-width:75px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#07140f}
+.game-stats small{display:block;color:var(--muted);font:8px 'DM Mono';letter-spacing:.1em}
+.game-stats strong{display:block;margin-top:5px;color:var(--mint);font:19px 'DM Mono'}
+.game-message{min-height:17px;color:var(--gold)!important;margin-top:12px!important}
+.snow-game-stage{position:relative;min-height:280px;overflow:hidden;border:1px solid #ffffff1c;border-radius:15px;background:radial-gradient(circle at 50% 20%,#c8e9e633,transparent 45%),linear-gradient(160deg,#173b3c,#0a1b1c 75%);background-image:radial-gradient(circle at 20% 25%,#ffffff55 0 1px,transparent 2px),radial-gradient(circle at 80% 70%,#ffffff44 0 1px,transparent 2px),linear-gradient(160deg,#173b3c,#0a1b1c 75%);background-size:75px 75px,110px 110px,auto}
+.game-stage-hint{position:absolute;inset:0;display:grid;place-items:center;color:#d9f3e6;font:10px 'DM Mono';letter-spacing:.15em;pointer-events:none}
+.snow-target{position:absolute;left:50%;top:50%;width:52px;height:52px;border:1px solid #e4fff5;border-radius:50%;background:#e8fff1;color:#173a2a;font-size:25px;box-shadow:0 0 25px #a9e4c077;transform:translate(-50%,-50%);transition:left .12s,top .12s,transform .12s}
+.snow-target:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:850px){.snowball{grid-template-columns:1fr}.snow-game-stage{min-height:250px}}
+@media(max-width:700px){.mobile-menu-toggle{display:block}.topbar{position:relative}.nav{display:none;position:absolute;top:62px;left:0;right:0;padding:13px;border:1px solid var(--line);border-radius:14px;background:#0a1a13;box-shadow:0 20px 45px #0008;flex-direction:column;align-items:stretch;gap:0}.nav.mobile-open{display:flex}.nav a,.nav a:not(.nav-join){display:block;padding:12px 10px}.nav .nav-join{text-align:center;margin-top:7px}.live-note{flex-wrap:wrap}.live-note-right{width:100%;margin-left:16px}.game-stats{width:100%;gap:7px}.game-stats>div{flex:1;min-width:0;padding:9px}.game-stats strong{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.snow-target{transition:none}}
