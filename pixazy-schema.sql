@@ -87,3 +87,18 @@ create policy "Members can send messages as themselves" on public.messages for i
 
 -- Enable Realtime for chat messages.
 alter publication supabase_realtime add table public.messages;
+
+-- PIXAZY economy, Plus entitlement and bot catalogue foundations.
+create table if not exists public.orb_wallets(user_id uuid primary key references public.profiles(id) on delete cascade,balance bigint not null default 0 check(balance>=0),updated_at timestamptz not null default now());
+create table if not exists public.orb_transactions(id uuid primary key default gen_random_uuid(),user_id uuid not null references public.profiles(id) on delete cascade,amount bigint not null check(amount<>0),reason text not null check(char_length(reason) between 2 and 120),created_at timestamptz not null default now());
+create table if not exists public.bot_catalog(id uuid primary key default gen_random_uuid(),slug text not null unique,name text not null,description text not null default '',is_enabled boolean not null default true,created_at timestamptz not null default now());
+create table if not exists public.server_bots(server_id uuid not null references public.servers(id) on delete cascade,bot_id uuid not null references public.bot_catalog(id) on delete cascade,added_by uuid not null references public.profiles(id) on delete cascade,enabled boolean not null default true,added_at timestamptz not null default now(),primary key(server_id,bot_id));
+create table if not exists public.user_entitlements(user_id uuid primary key references public.profiles(id) on delete cascade,plus_active boolean not null default false,plus_expires_at timestamptz,updated_at timestamptz not null default now());
+alter table public.orb_wallets enable row level security;alter table public.orb_transactions enable row level security;alter table public.bot_catalog enable row level security;alter table public.server_bots enable row level security;alter table public.user_entitlements enable row level security;
+drop policy if exists "Users can view own orb wallet" on public.orb_wallets;create policy "Users can view own orb wallet" on public.orb_wallets for select to authenticated using(user_id=auth.uid());
+drop policy if exists "Users can view own orb history" on public.orb_transactions;create policy "Users can view own orb history" on public.orb_transactions for select to authenticated using(user_id=auth.uid());
+drop policy if exists "Anyone can view enabled bots" on public.bot_catalog;create policy "Anyone can view enabled bots" on public.bot_catalog for select to authenticated using(is_enabled=true);
+drop policy if exists "Server members can view installed bots" on public.server_bots;create policy "Server members can view installed bots" on public.server_bots for select to authenticated using(exists(select 1 from public.server_members sm where sm.server_id=server_bots.server_id and sm.user_id=auth.uid()));
+drop policy if exists "Users can view own entitlements" on public.user_entitlements;create policy "Users can view own entitlements" on public.user_entitlements for select to authenticated using(user_id=auth.uid());
+-- Deliberately no client writes for wallets, transactions or Plus entitlements. Use trusted Edge Functions.
+insert into public.bot_catalog(slug,name,description) values('welcome','Welcome Bot','Greets new members and shares server rules.'),('poll','Poll Bot','Creates quick community polls.'),('helper','Helper Bot','Answers simple FAQs and help commands.') on conflict(slug) do nothing;
