@@ -1,0 +1,2 @@
+import{json,currentUser}from"../../_shared/auth.js";
+export async function onRequest({request,env}){if(request.method!=="GET")return json({error:"Method not allowed."},405,{Allow:"GET"});if(!env.DB)return json({error:"Accounts are not configured."},503);try{const user=await currentUser(request,env.DB);return json({user:user?{username:user.username,createdAt:user.created_at}:null})}catch{return json({error:"Could not check your session."},500)}}
