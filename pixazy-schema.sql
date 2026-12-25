@@ -86,7 +86,7 @@ drop policy if exists "Members can send messages as themselves" on public.messag
 create policy "Members can send messages as themselves" on public.messages for insert to authenticated with check (author_id=auth.uid() and exists(select 1 from public.channels c join public.server_members sm on sm.server_id=c.server_id where c.id=messages.channel_id and sm.user_id=auth.uid()));
 
 -- Enable Realtime for chat messages (safe to rerun).
-do $$
+do $$ begin
   if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='messages') then
     alter publication supabase_realtime add table public.messages;
   end if;
