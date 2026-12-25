@@ -21,6 +21,22 @@ The public portal now includes:
 
 Files: `index.html`, `winter.css`, and `winter.js`.
 
+### Website accounts (username + password, no email)
+
+The portal includes its own account system. It is separate from Minecraft Java authentication and does not automatically add anyone to the Minecraft whitelist. The account backend uses Cloudflare Pages Functions and Cloudflare D1; it does not use Supabase email sign-in.
+
+**One-time Cloudflare setup required before accounts can work:**
+
+1. In the Cloudflare dashboard, open **Workers & Pages → D1 SQL Database** and create a database (for example, `orbyte-portal-accounts`).
+2. Open that database's SQL console and run the SQL from [`migrations/0001_portal_accounts.sql`](migrations/0001_portal_accounts.sql).
+3. Open the **arcade-valley Pages project → Settings → Functions → D1 database bindings**.
+4. Add a binding with variable name exactly `DB` and select the database you created. Save the setting.
+5. Let Pages deploy the latest GitHub commit. Then test by creating a new account on the website.
+
+The account system stores usernames and salted PBKDF2 password hashes, not plaintext passwords. Sessions use random tokens stored as SHA-256 hashes and HttpOnly, Secure, SameSite cookies; login attempts are rate-limited per username. Usernames are 3–16 letters, numbers or underscores; passwords must be 12–128 characters. There is no email recovery flow, so users must keep their password safe. Do not reuse a password from another service.
+
+Cloudflare Pages Functions are deployed from the repository's root `functions/` directory. The D1 binding is a dashboard configuration and is not committed to GitHub.
+
 ## Server setup
 
 The `server/` folder contains the Java server configuration, Windows and Linux launch scripts, and an optional Docker Compose template.
