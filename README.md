@@ -42,3 +42,17 @@ The product goal is username + password with no email shown or requested from us
 - Never expose service-role keys or other private credentials in the browser or repository.
 - Validate membership on the server/database for every message and moderation action.
 - Treat browser-side preview messages as temporary UI only.
+
+
+## PIXAZY feature previews
+
+The interface now includes local preview flows for username/password account screens, server creation, settings and themes, PIXAZY Plus, Orbs and a bot catalogue. These previews do not create real accounts, paid subscriptions, balances or installed bots.
+
+### Backend work required
+
+- Username + password authentication must be implemented with a trusted Supabase Edge Function. Supabase Auth's standard password endpoint expects email or phone identifiers; never expose a service-role key or store plaintext passwords.
+- Server creation should create the server, owner membership and starter channels in a trusted transaction/RPC.
+- Save user theme preferences to profiles after authentication.
+- Award and spend Orbs only through trusted functions; never allow browser-side wallet edits.
+- Plus needs verified subscription entitlements. No checkout is enabled in this preview.
+- Bot installation and commands require server-side permission checks and a controlled execution environment.
