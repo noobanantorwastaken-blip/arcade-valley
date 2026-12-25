@@ -1,25 +1,37 @@
-name: Validate Pixazy Elderglen 3D
+name: Validate Orbyte SMP portal
 on:
   push:
-    branches: [main]
+    paths:
+      - 'index.html'
+      - 'winter.css'
+      - 'winter.js'
+      - '.github/workflows/validate.yml'
   pull_request:
+    paths:
+      - 'index.html'
+      - 'winter.css'
+      - 'winter.js'
+      - '.github/workflows/validate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
 jobs:
-  syntax-and-layout:
+  validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: Check game script syntax
-        run: node --check pixazy.js
-      - name: Check required game files
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Check JavaScript syntax
+        run: node --check winter.js
+      - name: Verify portal assets and key sections
         run: |
-          test -f index.html
-          test -f pixazy.css
-          test -f pixazy.svg
-          grep -q '/pixazy.js' index.html
-          grep -q 'id="worldCanvas"' index.html
-          grep -q 'id="minimap"' index.html
-          grep -q 'id="craftModal"' index.html
-          grep -q 'three.module.js' pixazy.js
+          test -s index.html
+          test -s winter.css
+          test -s winter.js
+          grep -q 'mcs.orbyte.fun' index.html
+          grep -q 'id="serverStatus"' index.html
+          grep -q 'id="join"' index.html
+          grep -q 'id="rules"' index.html
+          grep -q 'winter.css' index.html
+          grep -q 'winter.js' index.html
+          echo "Portal files and required sections are present."
