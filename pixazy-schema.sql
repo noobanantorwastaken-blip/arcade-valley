@@ -1,0 +1,58 @@
+-- PIXAZY Supabase foundation
+-- Run this in Supabase SQL Editor after enabling the project.
+create extension if not exists pgcrypto;
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  username text not null unique check (char_length(username) between 3 and 24),
+  display_name text,
+  avatar_url text,
+  bio text not null default '',
+  created_at timestamptz not null default now()
+);
+create table if not exists public.servers (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 2 and 64),
+  slug text not null unique,
+  description text not null default '',
+  owner_id uuid not null references public.profiles(id) on delete cascade,
+  is_public boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.server_members (
+  server_id uuid not null references public.servers(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  role text not null default 'member' check (role in ('owner','admin','moderator','member')),
+  joined_at timestamptz not null default now(),
+  primary key(server_id,user_id)
+);
+create table if not exists public.channels (
+  id uuid primary key default gen_random_uuid(),
+  server_id uuid not null references public.servers(id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 64),
+  topic text not null default '',
+  channel_type text not null default 'text' check (channel_type in ('text','voice','announcement')),
+  position integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.messages (
+  id uuid primary key default gen_random_uuid(),
+  channel_id uuid not null references public.channels(id) on delete cascade,
+  author_id uuid not null references public.profiles(id) on delete cascade,
+  content text not null check (char_length(content) between 1 and 2000),
+  created_at timestamptz not null default now()
+);
+create index if not exists messages_channel_created_idx on public.messages(channel_id,created_at desc);
+alter table public.profiles enable row level security;
+alter table public.servers enable row level security;
+alter table public.server_members enable row level security;
+alter table public.channels enable row level security;
+alter table public.messages enable row level security;
+create policy "Profiles are viewable by authenticated users" on public.profiles for select to authenticated using (true);
+create policy "Users can update their own profile" on public.profiles for update to authenticated using (auth.uid()=id) with check (auth.uid()=id);
+create policy "Public servers are viewable" on public.servers for select to authenticated using (is_public or exists(select 1 from public.server_members sm where sm.server_id=id and sm.user_id=auth.uid()));
+create policy "Authenticated users can create servers" on public.servers for insert to authenticated with check (owner_id=auth.uid());
+create policy "Members can view membership" on public.server_members for select to authenticated using (exists(select 1 from public.server_members sm where sm.server_id=server_id and sm.user_id=auth.uid()));
+create policy "Server owners can add first membership" on public.server_members for insert to authenticated with check (user_id=auth.uid() and exists(select 1 from public.servers s where s.id=server_id and s.owner_id=auth.uid()));
+create policy "Members can view channels" on public.channels for select to authenticated using (exists(select 1 from public.server_members sm where sm.server_id=channels.server_id and sm.user_id=auth.uid()));
+create policy "Members can view messages" on public.messages for select to authenticated using (exists(select 1 from public.channels c join public.server_members sm on sm.server_id=c.server_id where c.id=channel_id and sm.user_id=auth.uid()));
+create policy "Members can send messages as themselves" on public.messages for insert to authenticated with check (author_id=auth.uid() and exists(select 1 from public.channels c join public.server_members sm on sm.server_id=c.server_id where c.id=channel_id and sm.user_id=auth.uid()));
