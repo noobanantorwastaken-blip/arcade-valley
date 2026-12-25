@@ -1,6 +1,6 @@
--- PIXAZY Supabase foundation
--- Run this in Supabase SQL Editor after enabling the project.
+-- PIXAZY Supabase foundation. Run once in the Supabase SQL Editor.
 create extension if not exists pgcrypto;
+
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   username text not null unique check (char_length(username) between 3 and 24),
@@ -42,17 +42,48 @@ create table if not exists public.messages (
   created_at timestamptz not null default now()
 );
 create index if not exists messages_channel_created_idx on public.messages(channel_id,created_at desc);
+
+-- Create a profile row from safe username metadata when an Auth user is created.
+create or replace function public.pixazy_create_profile()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+begin
+  insert into public.profiles(id, username, display_name)
+  values (new.id, new.raw_user_meta_data ->> 'username', coalesce(new.raw_user_meta_data ->> 'display_name', new.raw_user_meta_data ->> 'username'));
+  return new;
+end;
+$$;
+drop trigger if exists pixazy_auth_user_profile on auth.users;
+create trigger pixazy_auth_user_profile after insert on auth.users
+for each row execute procedure public.pixazy_create_profile();
+
 alter table public.profiles enable row level security;
 alter table public.servers enable row level security;
 alter table public.server_members enable row level security;
 alter table public.channels enable row level security;
 alter table public.messages enable row level security;
+
+drop policy if exists "Profiles are viewable by authenticated users" on public.profiles;
 create policy "Profiles are viewable by authenticated users" on public.profiles for select to authenticated using (true);
+drop policy if exists "Users can update their own profile" on public.profiles;
 create policy "Users can update their own profile" on public.profiles for update to authenticated using (auth.uid()=id) with check (auth.uid()=id);
-create policy "Public servers are viewable" on public.servers for select to authenticated using (is_public or exists(select 1 from public.server_members sm where sm.server_id=id and sm.user_id=auth.uid()));
+
+drop policy if exists "Public servers are viewable" on public.servers;
+create policy "Public servers are viewable" on public.servers for select to authenticated using (is_public or exists(select 1 from public.server_members sm where sm.server_id=servers.id and sm.user_id=auth.uid()));
+drop policy if exists "Authenticated users can create servers" on public.servers;
 create policy "Authenticated users can create servers" on public.servers for insert to authenticated with check (owner_id=auth.uid());
-create policy "Members can view membership" on public.server_members for select to authenticated using (exists(select 1 from public.server_members sm where sm.server_id=server_id and sm.user_id=auth.uid()));
-create policy "Server owners can add first membership" on public.server_members for insert to authenticated with check (user_id=auth.uid() and exists(select 1 from public.servers s where s.id=server_id and s.owner_id=auth.uid()));
+
+drop policy if exists "Members can view membership" on public.server_members;
+create policy "Members can view membership" on public.server_members for select to authenticated using (user_id=auth.uid() or exists(select 1 from public.servers s where s.id=server_members.server_id and s.owner_id=auth.uid()));
+drop policy if exists "Owners can add members" on public.server_members;
+create policy "Owners can add members" on public.server_members for insert to authenticated with check (exists(select 1 from public.servers s where s.id=server_members.server_id and s.owner_id=auth.uid()));
+
+drop policy if exists "Members can view channels" on public.channels;
 create policy "Members can view channels" on public.channels for select to authenticated using (exists(select 1 from public.server_members sm where sm.server_id=channels.server_id and sm.user_id=auth.uid()));
-create policy "Members can view messages" on public.messages for select to authenticated using (exists(select 1 from public.channels c join public.server_members sm on sm.server_id=c.server_id where c.id=channel_id and sm.user_id=auth.uid()));
-create policy "Members can send messages as themselves" on public.messages for insert to authenticated with check (author_id=auth.uid() and exists(select 1 from public.channels c join public.server_members sm on sm.server_id=c.server_id where c.id=channel_id and sm.user_id=auth.uid()));
+drop policy if exists "Members can view messages" on public.messages;
+create policy "Members can view messages" on public.messages for select to authenticated using (exists(select 1 from public.channels c join public.server_members sm on sm.server_id=c.server_id where c.id=messages.channel_id and sm.user_id=auth.uid()));
+drop policy if exists "Members can send messages as themselves" on public.messages;
+create policy "Members can send messages as themselves" on public.messages for insert to authenticated with check (author_id=auth.uid() and exists(select 1 from public.channels c join public.server_members sm on sm.server_id=c.server_id where c.id=messages.channel_id and sm.user_id=auth.uid()));
+
+-- Enable Realtime for chat messages.
+alter publication supabase_realtime add table public.messages;
