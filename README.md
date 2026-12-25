@@ -16,7 +16,7 @@ The public portal now includes:
 - Server IP copy actions.
 - Live online/offline and player-count checks through the public mcsrvstat.us API (unknown is shown if the check fails).
 - Join instructions, server rules, FAQ and whitelist guidance.
-- A tiny client-side snowball click game.
+- A timed snowball target mini-game with a local personal-best score.\n- A richer live status panel with player capacity, server MOTD, manual refresh and last-checked time.\n- A compact mobile navigation menu and signed-in account label.
 - Reduced-motion support, keyboard-friendly native controls, and social preview metadata.
 
 Files: `index.html`, `winter.css`, and `winter.js`.
@@ -33,7 +33,7 @@ The portal includes its own account system. It is separate from Minecraft Java a
 4. Add a binding with variable name exactly `DB` and select the database you created. Save the setting.
 5. Let Pages deploy the latest GitHub commit. Then test by creating a new account on the website.
 
-The account system stores usernames and salted PBKDF2 password hashes, not plaintext passwords. Sessions use random tokens stored as SHA-256 hashes and HttpOnly, Secure, SameSite cookies; login attempts are rate-limited per username. Usernames are 3–16 letters, numbers or underscores; passwords must be 12–128 characters. There is no email recovery flow, so users must keep their password safe. Do not reuse a password from another service.
+The account system stores usernames and salted PBKDF2 password hashes, not plaintext passwords. Sessions use random tokens stored as SHA-256 hashes and HttpOnly, Secure, SameSite cookies; login attempts are rate-limited per username. Usernames are 3–20 printable ASCII characters with no spaces; passwords must be 8–128 characters. There is no email recovery flow, so users must keep their password safe. Do not reuse a password from another service.
 
 Cloudflare Pages Functions are deployed from the repository's root `functions/` directory. The D1 binding is a dashboard configuration and is not committed to GitHub.
 
