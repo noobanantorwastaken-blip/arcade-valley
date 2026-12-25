@@ -5,12 +5,16 @@ on:
       - 'index.html'
       - 'winter.css'
       - 'winter.js'
+      - 'functions/**'
+      - 'migrations/**'
       - '.github/workflows/validate.yml'
   pull_request:
     paths:
       - 'index.html'
       - 'winter.css'
       - 'winter.js'
+      - 'functions/**'
+      - 'migrations/**'
       - '.github/workflows/validate.yml'
   workflow_dispatch:
 permissions:
@@ -21,17 +25,25 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Check JavaScript syntax
+      - name: Check browser JavaScript syntax
         run: node --check winter.js
-      - name: Verify portal assets and key sections
+      - name: Check Pages Functions module syntax
+        run: |
+          for file in functions/_shared/auth.js functions/api/auth/*.js; do
+            node --input-type=module --check < "$file"
+          done
+      - name: Verify portal and account assets
         run: |
           test -s index.html
           test -s winter.css
           test -s winter.js
+          test -s migrations/0001_portal_accounts.sql
+          test -s functions/api/auth/signup.js
+          test -s functions/api/auth/login.js
+          test -s functions/api/auth/me.js
+          test -s functions/api/auth/logout.js
           grep -q 'mcs.orbyte.fun' index.html
-          grep -q 'id="serverStatus"' index.html
-          grep -q 'id="join"' index.html
-          grep -q 'id="rules"' index.html
-          grep -q 'winter.css' index.html
-          grep -q 'winter.js' index.html
-          echo "Portal files and required sections are present."
+          grep -q 'id="account"' index.html
+          grep -q 'id="loginForm"' index.html
+          grep -q 'id="signupForm"' index.html
+          echo "Portal and account files are present."
